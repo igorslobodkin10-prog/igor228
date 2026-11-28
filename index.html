@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Официант">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#201a18">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Шашлыкофф Официант</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Макет по образцу: шапка, свои столы в две колонки, плюс справа внизу. Палитра: уголь, огонь, жар. */
+:root{
+  --bg:#f5f3f2; --surface:#ffffff; --fg:#1d1715; --muted:#716864; --line:#e2dcd9;
+  --coal:#201a18; --on-coal:#fff6f0; --fire:#b92a1b; --on-fire:#ffffff; --ember:#f08a24;
+  --work:#ffc3a8; --pre:#a5e6a0; --on-status:#1d1715; --seg:#e9e4e2; --shade:rgba(25,12,8,.18);
+  --stopbg:#fde3df; --warn:#8a5200;
+  --display:'Montserrat',system-ui,sans-serif; --body:'Roboto',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141110; --surface:#211c1a; --fg:#f4ece8; --muted:#a89d98; --line:#38302d;
+  --coal:#2a211e; --on-coal:#fff6f0; --fire:#d8432f; --on-fire:#ffffff; --ember:#f59a3c;
+  --work:#8f432a; --pre:#2f6b34; --on-status:#fff6f0; --seg:#2b2422; --shade:rgba(0,0,0,.5);
+  --stopbg:#3d1d18; --warn:#f5b45c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141110; --surface:#211c1a; --fg:#f4ece8; --muted:#a89d98; --line:#38302d;
+  --coal:#2a211e; --on-coal:#fff6f0; --fire:#d8432f; --on-fire:#ffffff; --ember:#f59a3c;
+  --work:#8f432a; --pre:#2f6b34; --on-status:#fff6f0; --seg:#2b2422; --shade:rgba(0,0,0,.5);
+  --stopbg:#3d1d18; --warn:#f5b45c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 var(--body);min-height:100vh}
+button,input,select,summary{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--coal);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--coal);color:var(--on-coal);z-index:5;border-bottom:3px solid var(--ember)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:8px}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;font-size:24px;flex:none}
+.brand{font:800 15px var(--display);letter-spacing:.12em;text-transform:uppercase;flex:1;min-width:0}
+.count{font-variant-numeric:tabular-nums;font-weight:500}
+main.wrap{padding-block:16px 120px;display:flex;flex-direction:column;gap:14px}
+h1{font:800 30px/1.1 var(--display);margin:0;color:var(--fire)}
+h2{font:800 17px var(--display);margin:8px 0 0}
+h3{font:600 13px var(--display);margin:12px 0 0;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.note{color:var(--muted);margin:0;font-size:13px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--seg);border-radius:10px;padding:3px;flex:none}
+.seg button{padding:9px 4px;border-radius:8px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--fire);color:var(--on-fire)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{display:flex;flex-direction:column;text-align:left;background:var(--surface);border-radius:10px;box-shadow:0 2px 8px var(--shade);overflow:hidden;min-height:210px}
+.chead{display:flex;justify-content:space-between;gap:6px;background:var(--work);color:var(--on-status);padding:9px 10px}
+.pre .chead{background:var(--pre)}
+.chead b{font:800 17px var(--display);display:block}
+.chead small{display:block;font-size:12px;font-weight:500}
+.chead .r{text-align:right;font-size:13px;flex:none}
+.clist{flex:1;padding:8px 10px;max-height:132px;overflow:hidden;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.clist.long{-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.cline{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px;overflow-wrap:anywhere}
+.cline b{font-weight:700}
+.cfoot{display:flex;justify-content:space-between;align-items:center;gap:4px;border-top:1px solid var(--line);padding:9px 10px;flex-wrap:wrap}
+.sum{font:800 16px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;padding:48px 12px;color:var(--muted)}
+.fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;background:var(--fire);color:var(--on-fire);box-shadow:0 6px 18px var(--shade);font-size:38px;line-height:1;z-index:6}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.lines{display:flex;flex-direction:column}
+.lines>.row{padding:10px 0;border-bottom:1px solid var(--line)}
+.lines>.row:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step button{width:36px;height:36px;border-radius:8px;background:var(--seg);font-size:20px}
+.step span{min-width:24px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{background:var(--seg);border-radius:6px;padding:4px 7px;font-weight:700;margin-right:6px;font-size:13px}
+.btn{display:block;width:100%;padding:14px;border-radius:30px;font:600 15px var(--display);background:var(--fire);color:var(--on-fire);text-align:center;flex:none}
+.btn.alt{background:var(--seg);color:var(--fg)}
+.btn.line{background:transparent;color:var(--fire);border:2px solid var(--fire)}
+.btn.small{padding:9px 8px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.link{color:var(--fire);font-weight:500;padding:6px 0;text-align:left}
+.big{font:800 32px/1.15 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pay{background:var(--coal);color:var(--on-coal);border-color:var(--coal)}
+.pay .big{color:var(--ember)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);min-width:0}
+.input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:16px;flex:none}
+.input.huge{font:800 26px var(--display);text-align:center}
+.price{width:96px;flex:none;text-align:right}
+.err{color:var(--fire);font-weight:500;margin:0}
+.back{position:fixed;inset:0;background:rgba(10,5,3,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:calc(100% - 24px - env(safe-area-inset-top,0px));border-radius:18px 18px 0 0;display:flex;flex-direction:column;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
+.sheet.tall{height:100%;overflow:hidden;gap:10px}
+.sheet h2{margin:0;font-size:20px}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:none;padding:2px}
+.chips.flow{flex-wrap:wrap;overflow:visible}
+.chips button{flex:none;padding:8px 14px;border-radius:20px;background:var(--seg);white-space:nowrap;max-width:100%}
+.chips button[aria-pressed="true"]{background:var(--coal);color:var(--on-coal);box-shadow:inset 0 0 0 2px var(--ember)}
+.scroll{flex:1;overflow-y:auto;min-height:0;position:relative}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px}
+.cats button{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:left;min-height:72px;font:600 15px var(--display);overflow-wrap:anywhere}
+.cats small{display:block;font:400 12px var(--body);color:var(--muted);margin-top:4px}
+.dish{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid var(--line)}
+.dish>span{min-width:0;overflow-wrap:anywhere}
+.dish em{font-style:normal;color:var(--fire);font-weight:700}
+.lines>.row>b{white-space:nowrap}
+.dish b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dish small{display:block;font-size:12px;color:var(--muted)}
+.dish.off{background:var(--stopbg);padding-inline:8px}
+.dish.off b{color:var(--muted);text-decoration:line-through}
+.badge{display:inline-block;background:var(--fire);color:var(--on-fire);border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;letter-spacing:.04em;vertical-align:1px}
+.dish small.why,.why{color:var(--fire);font-weight:500;font-size:12px;display:block}
+.dish small.warn,.warn{color:var(--warn);font-weight:500;font-size:12px;display:block}
+.opts{display:flex;flex-direction:column;gap:8px;padding:10px 0 14px;border-bottom:2px solid var(--ember)}
+.srow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow>div{min-width:0;overflow-wrap:anywhere}
+.srow.off{background:var(--stopbg);padding-inline:8px}
+.srow small{display:block;font-size:12px;color:var(--muted)}
+.srow summary{font-size:12px;color:var(--muted);cursor:pointer;padding:2px 0}
+.sbtn{flex:none;padding:8px 12px;border-radius:20px;border:2px solid var(--fire);color:var(--fire);font-weight:700;font-size:13px;min-width:92px}
+.sbtn.on{background:var(--fire);color:var(--on-fire)}
+.drawer{position:fixed;inset:0 auto 0 0;width:min(300px,82%);background:var(--coal);color:var(--on-coal);padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px}
+.drawer button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:14px 12px;border-radius:10px;font:600 16px var(--display)}
+.drawer button[aria-current="page"]{background:var(--fire);color:var(--on-fire)}
+.drawer .brand{flex:none;color:var(--ember);padding:0 12px 14px}
+.drawer .badge{background:var(--ember);color:#1d1715}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--coal);color:var(--on-coal);padding:10px 16px;border-radius:12px;z-index:30;width:max-content;max-width:90%;text-align:center;border:1px solid var(--ember);pointer-events:none}
+</style>
+
+</head>
+<body>
+<header><div class="wrap">
+  <button class="ico" data-a="drawer" aria-label="Открыть меню">☰</button>
+  <div class="brand">Шашлыкофф</div>
+  <span class="count" id="count" title="Моих открытых столов"></span>
+  <button class="ico" data-a="refresh" aria-label="Обновить">↻</button>
+</div></header>
+<main class="wrap" id="main"><div class="empty">Загружаю столы…</div></main>
+<button class="fab" id="fab" data-a="new" aria-label="Добавить стол" hidden>+</button>
+<div id="over"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* ---------- Меню № 37 (PDF, Новосибирск) ----------
+   Позиция: I(id, название, цена, доп.)
+     цена: число или список вариантов [подпись, цена, need]
+     need: что обязательно нужно для позиции. Стоп на любое из этого закрывает позицию.
+     any:  {ids, what}  марка в меню не названа: позиция закрывается, когда на стопе все ids,
+                        а пока на стопе только часть, официант видит предупреждение.
+     ch:   выбор [{t, o:[[подпись, id]]}]  вариант с id на стопе выбрать нельзя
+     info: состав из меню
+     ask:  что в меню не напечатано и требует проверки */
+const SHK = (function(){
+const out = [], extra = [];
+let cat = "", sub = "";
+const C = c => { cat = c; sub = ""; };
+const S = s => { sub = s; };
+const I = (id, name, price, o) => out.push(Object.assign({id, name, cat, sub,
+  v: Array.isArray(price) ? price.map(([l, p, need]) => ({l, p, need: need || []})) : [{l: "", p: price, need: []}]}, o || {}));
+const many = (list, price, o) => list.forEach(([id, name]) => I(id, name, price, o));
+const dbl = (a, b) => [["", a], ["двойная", b]];
+const GARNISH = {t: "Гарнир", o: [["картофель жареный", "g_fried"], ["картофельное пюре", "g_puree"], ["рисовая чаша", "g_rice"]]};
+const G = {ch: [GARNISH]};
+const pick = (t, list) => ({ch: [{t, o: list.map(x => [x])}]});
+
+C("Пиво"); S("Разливное");
+const tap = (a, b, c) => [["300 мл", a], ["500 мл", b], ["3,5 л", c]];
+I("bd_unf", "Разливное нефильтрованное", tap(199, 229, 1539));
+I("bd_light", "Разливное светлое", tap(199, 229, 1539));
+I("bd_dark", "Разливное тёмное", tap(199, 229, 1539));
+I("bd_spaten", "Шпатен (светлый лагер)", tap(419, 519, 3569));
+I("bd_abbe", "Аббе Брюн (тёмный эль)", tap(419, 519, 3569));
+I("bd_stella", "Стелла Артуа разливная", tap(419, 519, 3569), {ask: "price"});
+I("bd_hoeg", "Хугарден разливной", tap(419, 519, 3569), {ask: "price"});
+I("bd_krone", "Крон Бланш разливной", tap(359, 459, 3149));
+S("Бутылочное и сидр");
+I("bb_abbe", "Аббе Блонд 330 мл", 299);
+I("bb_hoeg", "Хугарден грейпфрут 440 мл", 299);
+I("bb_capulco", "Эль Капулько 400 мл", 299, {info: "Акция 2+1"});
+I("bb_baltika", "Балтика Brew Аэронавт Бланш 440 мл", 299);
+I("bb_krone", "Крон Лагер 450 мл", 299);
+I("bb_stella0", "Стелла Артуа безалкогольное 440 мл", 299);
+I("bb_cider", "Сидр Бон Сезон Яблоко 400 мл", 299);
+
+C("Закуски"); S("Горячие закуски");
+I("hz_peanut", "Жареный арахис", dbl(309, 509));
+I("hz_toast", "Гренки чесночные", dbl(309, 509));
+I("hz_toastch", "Гренки чесночные с сыром", dbl(309, 509));
+I("hz_toasts", "Гренки в соусе", dbl(309, 509), pick("Соус", ["BBQ", "медово-горчичный"]));
+I("hz_chips", "Чипсы Шашлыкоff", dbl(309, 509));
+I("hz_fries", "Картофель фри", dbl(309, 509));
+I("hz_popcorn", "Попкорн из курицы", 309);
+I("hz_rings", "Луковые кольца", 309);
+I("hz_sticks", "Сырные палочки", dbl(359, 659));
+I("hz_two", "Ассорти горячих закусок на двоих", 389);
+S("Холодные закуски");
+I("cz_veg", "Маринованные овощи-гриль 100 г", 309, pick("Овощ", ["лук", "перец", "томаты", "шампиньоны", "цукини"]));
+I("cz_aspic", "Заливное", 309);
+I("cz_vegset", "Сет маринованных овощей-гриль", 309);
+I("cz_vegbig", "Ассорти маринованных овощей-гриль", 999);
+I("cz_sprat", "Закуска бутербродная со шпротами", 309);
+I("cz_herring", "Закуска бутербродная с сельдью", 309);
+I("cz_chicken", "Закуска бутербродная с курицей", 309);
+I("cz_pate", "Закуска бутербродная с паштетом", 309);
+I("cz_duck", "Закуска бутербродная с уткой", 349);
+I("cz_cheese", "Сыр к вину", 309);
+I("cz_cucumber", "Битые огурцы", 309);
+I("cz_pickles", "Ассорти разносолов", 309);
+I("cz_herpot", "Селедочка с картофелем", 309);
+I("cz_table", "Застольная закуска", 309);
+I("cz_picksmall", "Разносолы на закуску", 109);
+I("cz_butcher", "Ассорти «Мясник»", dbl(499, 889));
+
+C("Салаты");
+many([["sl_beet", "Пикантная свёкла"], ["sl_herring", "Сельдь под шубой"], ["sl_olivier", "Оливье 3 богатыря"]], 259);
+I("sl_vinegret", "Винегрет с шашлычком", 259, pick("Мясо", ["курица", "свинина"]));
+I("sl_greek", "Греческий", 259);
+I("sl_greekch", "Греческий с курицей", 349);
+I("sl_caesar", "Цезарь лайт", 259);
+I("sl_caesarch", "Цезарь с цыплёнком", 319);
+I("sl_caesarsh", "Цезарь с креветками", 359);
+I("sl_cheese", "Сырный Цезарь", 259);
+I("sl_firm", "Салат Фирменный", 259, pick("Мясо", ["с курицей", "со свининой"]));
+I("sl_fox", "Хитрый лис", 259);
+I("sl_myasnov", "Мясновъ", 259);
+I("sl_duck", "Салат с уткой", 399);
+
+C("Супы");
+I("sp_barin", "Суп «Сам себе барин»", 259, {info: "Добавки в суп: лапша, куриное филе, томаты, яйцо, сухари"});
+many([["sp_cheese", "Сырный крем-суп"], ["sp_duck", "Лёгкий суп с уткой"],
+  ["sp_borsch", "Борщ по-сибирски"], ["sp_solyanka", "Солянка"], ["sp_tom", "Тайский суп Том-Ям"]], 259);
+I("sp_tomsh", "Том-Ям с креветками", 379);
+
+C("Горячее");
+many([["ht_potato", "Картофель печёный с грудинкой"], ["ht_dranik", "Драник Богатырский"], ["ht_cheeks", "Щёчки свиные"],
+  ["ht_liver", "Печень куриная да картофель"]], 399);
+I("ht_bigus", "Бигус", 399, pick("Мясо", ["с мясом", "с курицей"]));
+many([["ht_pelmeni", "Пельмени"], ["ht_stroganoff", "Бефстроганов с курицей"], ["ht_burrito", "Буррито"], ["ht_macschnitzel", "Мак-чиз шницель"],
+  ["ht_quesm", "Кесадия мясная"], ["ht_quesc", "Кесадия куриная"], ["ht_carbonara", "Паста Карбонара"], ["ht_pastaduck", "Паста с уткой по-флорентийски"],
+  ["ht_pastach", "Паста с курицей и грибами"], ["ht_pastash", "Паста с креветками в розовом соусе"]], 399);
+
+C("Гриль и шаурма"); S("Блюда гриль");
+const burger = [["", 459], ["с виски Крутояр 50 мл", 609, ["wh_krutoyar"]]];
+I("gr_farm", "Бургер Фермерский", burger);
+I("gr_hawaii", "Бургер Гавайский", burger);
+I("gr_craft", "Крафтбургер", 459);
+I("gr_merch", "Купеческий стейк", 459, pick("Мясо", ["из курицы", "из свинины"]));
+I("gr_chop", "Рубленый стейк", 459);
+I("gr_chopch", "Рубленый стейк Чиз", 459);
+I("gr_chsteak", "Стейк из курицы", 459, G);
+I("gr_veg", "Овощи гриль", 459);
+S("Стейки");
+I("gr_pork", "Стейк из свинины", 599, G);
+I("gr_porkbaked", "Запечённый стейк из свинины", 509, G);
+I("gr_beef", "Стейк из говядины Премиальный", 1109, {ch: [{t: "Вид", o: [["классический"], ["пеппер"]]}, GARNISH]});
+S("Шаурма");
+I("sh_chicken", "Шаурма с курицей", 459);
+I("sh_pork", "Шаурма со свининой", 459);
+
+C("Шашлыки");
+I("sk_onion", "Шашлык свиной с лучком", 459, G);
+I("sk_cabbage", "Шашлык куриный с капусточкой", 459, G);
+I("sk_village", "Шашлык по-деревенски", 459);
+I("sk_mixch", "Микс куриный", 459);
+I("sk_mixpork", "Микс свиной", 459);
+I("sk_chick", "Шашлык из цыплёнка", 459, G);
+I("sk_georgia", "Карбонад по-грузински", 459, G);
+I("sk_breast", "Шашлык из куриной грудки", 459, G);
+I("sk_pork", "Шашлык из свинины", 459, G);
+I("sk_tender", "Шашлык из свиной вырезки с томатами", 459, G);
+I("sk_neck", "Шашлык из свиной шеи Премиум", 599, G);
+I("sk_duck", "Шашлык из утки", 699, G);
+
+C("На компанию");
+I("co_metch", "Шашлык по-метрам куриный Биг", 2299);
+I("co_metpork", "Шашлык по-метрам свиной Биг", 2299);
+I("co_metduck", "Шашлык по-метрам утиный Биг", 2899);
+I("co_razgulyai", "Ассорти гриль Разгуляй", 2299);
+I("co_hotset", "Ассорти горячих закусок на компанию", 1279);
+I("co_shashlykoff", "Ассорти «Шашлыкoff»", 3399);
+I("co_treybest", "Трей Бэст", 1199);
+I("co_tabaka", "Цыплёнок табака", 799);
+I("co_treyfriend", "Трей Френд", 1199);
+
+C("Гарниры и соусы"); S("Гарниры");
+many([["g_puree", "Картофельное пюре"], ["g_fried", "Картофель жареный"], ["g_rice", "Рисовая чаша"]], 259);
+S("Соусы 50 г");
+many([["so_tartar", "Соус Тар-тар"], ["so_shk", "Соус Шашлыкoff"], ["so_ketchup", "Кетчуп"], ["so_mayo", "Майонез"], ["so_pika", "Соус Пика"], ["so_mustard", "Соус Горчичный"]], 79);
+S("Хлеб и добавки");
+I("ad_lavash", "Лаваш", 79);
+I("ad_flatbread", "Лепешка на гриле", 159);
+I("ad_onion", "Лук маринованный", 39);
+I("ad_bread", "Хлеб", 19);
+
+C("Десерты");
+I("ds_pir", "Блинный пир", 599);
+I("ds_blberry", "Блины с ягодами", 259);
+I("ds_bl", "Блины", 259, pick("Соус", ["сметана", "клубничный топпинг", "сгущёнка", "мёд"]));
+I("ds_poppy", "Маковый ларец", 259);
+I("ds_ice", "Мороженое", 259, pick("Вкус и соус", ["ванильное, соус карамельный", "ванильное, соус шоколадный", "ванильное, соус клубничный", "шоколадное, соус шоколадный"]));
+I("ds_biscuit", "Шоколадный бисквит под сметанным топпингом", 259);
+I("ds_childhood", "Торт «Вкус детства»", 259);
+I("ds_fruit", "Фруктовое ассорти", dbl(259, 459));
+I("ds_chocice", "Шоколадный торт с мороженым", 259);
+I("ds_hotchoc", "Горячий шоколад", 259);
+
+C("Чай и кофе"); S("Чай авторский, 600 мл");
+many([["te_apple", "Чай Яблоко-клубника"], ["te_mango", "Чай Манго-облепиха"], ["te_berry", "Чай Лесные ягоды"], ["te_ginger", "Чай Имбирный"]], 259);
+S("Чай зелёный");
+many([["te_sencha", "Чай Сенча"], ["te_oolong", "Чай Молочный Улун"], ["te_dahong", "Чай Да Хун Пао"]], 259);
+S("Чай зелёный ароматизированный");
+many([["te_mint", "Чай Свежая мята"], ["te_jasmine", "Чай Зелёный Жасмин"], ["te_linden", "Чай Японская липа"], ["te_walnut", "Чай С грецким орехом"]], 259);
+S("Чай чёрный");
+many([["te_assam", "Чай Ассам"], ["te_puer", "Чай Пуэр"]], 259);
+S("Чай чёрный ароматизированный");
+many([["te_tropic", "Чай Тропический"], ["te_earl", "Чай Эрл Грей"], ["te_thyme", "Чай Чёрный с чабрецом"], ["te_fruit", "Чай Наглый Фрукт"]], 259);
+S("Кофе");
+many([["cf_rafcheese", "Раф сырный с малиной"], ["cf_ice", "Айс кофе"], ["cf_rafpeanut", "Раф Арахисовый"], ["cf_espresso", "Эспрессо"],
+  ["cf_americano", "Американо"], ["cf_latte", "Латте"], ["cf_cappuccino", "Капучино"], ["cf_matcha", "Матча Латте"]], 259);
+many([["cf_raf", "Раф классический"], ["cf_rafcitrus", "Раф Цитрусовый"], ["cf_rafmilk", "Раф Сгущенка"]], 349);
+S("Добавки");
+many([["cf_honey", "Добавка: мёд"], ["cf_milk", "Добавка: молоко"], ["cf_cream", "Добавка: сливки"], ["cf_syrup", "Добавка: сироп"]], 79);
+
+C("Безалко"); S("Напитки 250 мл");
+many([["dr_cola", "Добрый Кола"], ["dr_orange", "Добрый Апельсин"], ["dr_lemon", "Добрый Лимон-лайм"], ["dr_tonic", "Rich Индиан Тоник"]], 259, {ask: "price"});
+I("dr_juice", "Сок", 259, {ask: "price", ch: [{t: "Вкус", o: [["ананасовый"], ["апельсиновый"], ["томатный"], ["яблочный"], ["вишнёвый"], ["персиковый"], ["грейпфрутовый"]]}]});
+I("dr_mors", "Морс", 259, Object.assign({ask: "price"}, pick("Вкус", ["чёрная смородина", "клюква"])));
+I("dr_bona", "БонаАква", 59, pick("Вода", ["негазированная", "газированная"]));
+I("rb_classic", "Red Bull классический", 319);
+I("rb_free", "Red Bull без сахара", 319);
+I("rb_melon", "Red Bull арбуз", 319);
+S("Напитки в стекле");
+many([["gl_cola", "Добрый Кола (стекло)"], ["gl_colazero", "Добрый Кола без сахара (стекло)"], ["gl_orange", "Добрый Апельсин (стекло)"], ["gl_lemon", "Добрый Лимон-лайм (стекло)"]], 329);
+I("gl_bona", "БонаАква (стекло) 330 мл", 259, pick("Вода", ["негазированная", "газированная"]));
+I("gl_juice", "Сок Rich (стекло)", 329, pick("Вкус", ["апельсиновый", "яблочный", "вишнёвый"]));
+I("gl_rich", "Rich (стекло) 330 мл", 329, pick("Вкус", ["Индиан тоник", "Биттер Лимон"]));
+I("gl_fresh", "Фреш", 379, pick("Вкус", ["апельсиновый", "яблочный", "морковный"]));
+S("Безалко коктейли");
+I("na_sunset", "Sunset", dbl(259, 459));
+I("na_thirst", "Жажда", dbl(259, 459));
+I("na_medovuha", "Медовуха б/а", 259);
+I("na_anchan", "Лимонад Анчанный б/а", 259);
+I("na_taiga", "Таёжный Мохито", 259);
+I("na_mojito", "Мохито б/а", 259);
+I("na_milkshake", "Молочный коктейль", 259, pick("Вкус", ["ванильный", "клубничный", "шоколадный", "банановый"]));
+I("na_milkpich", "Милкпич", 259);
+I("na_majorca", "Майорка", dbl(259, 459));
+I("na_colada", "Пина Колада без градуса", 259);
+I("na_smoothie", "Смузи Фит", 259);
+I("na_aquarium", "Аквариум", 259);
+I("na_glint", "Ягодный Глинтвейн", 259);
+I("na_juicy", "Лимонад Джусовый", 259);
+I("na_banana", "Банановый квиз", 259);
+I("na_kids", "Детский", 259);
+I("na_alesha", "Алёша 6 шотов б/а", 259, {info: "Сок апельсиновый, сироп Гренадин"});
+S("На компанию 1 л");
+many([["jug_compote", "Компот из кураги"], ["jug_morscur", "Морс смородина 1 л"], ["jug_morscran", "Морс клюква 1 л"], ["jug_lemon", "Лимон-Тоник"],
+  ["jug_currant", "Смородина-Тоник"], ["jug_straw", "Клубника-Тоник"], ["jug_cherry", "Вишня-Тоник"], ["jug_cran", "Клюква-Тоник"]], 499);
+
+/* ----- Алкоголь в коктейлях. need = только алкоголь из состава ----- */
+const A = (id, name, price, need, info, o) => I(id, name, price, Object.assign({need, info}, o || {}));
+const OZ = ["v_5oz"];
+const OZname = "водка «Пять Озёр»";
+const WHISKEY = {ids: ["wh_harats", "wh_holygun", "wh_krutoyar"], what: "виски"};
+const REDWINE = {ids: ["wn_home_red", "wn_mak_semi", "wn_mak_dry"], what: "красное вино"};
+const RB = {t: "Red Bull", o: [["классический", "rb_classic"], ["без сахара", "rb_free"], ["арбуз", "rb_melon"]]};
+
+C("Шоты");
+A("st_b52", "Б-52", 299, ["lq_coffee", "lq_tsar", "lq_triple"], "ликёр «Кофейный», ликёр «Царский Сливочный», ликёр «Трипл Сек»");
+A("st_gorynych", "Раненый Горыныч", 299, ["v_5oz", "ab_absinthe"], OZname + ", абсент, сок яблочный, сиропы «Зелёное яблоко», «Гренадин»");
+A("st_b53", "Б-53", 299, ["ab_absinthe", "lq_coffee", "lq_tsar"], "абсент, ликёр «Кофейный», ликёр «Царский Сливочный»");
+A("st_kraski", "Краски", 299, OZ, OZname + ", сок яблочный, сиропы «Гренадин», «Кюрасао Блю», «Зелёное яблоко», «Лимон», мармелад");
+A("st_altai", "4 шота Легенды Алтая", 889, ["lq_altai", "lq_altai_amber"], "настой пряной черёмухи и пантогематогена", {ask: "altai"});
+
+C("Алко коктейли"); S("Коктейли");
+A("ck_whcola", "Виски-Кола", [["150 мл", 299], ["двойная 300 мл", 499]], [], "виски, «Добрый Кола», лёд", {any: WHISKEY});
+A("ck_cuckoo", "Гнездо кукушки", 299, OZ, OZname + ", «Добрый Лимон-лайм», сироп «Малина», сахарная вата, маршмеллоу");
+A("ck_gintonic", "Джин Тоник", 299, ["gn_broom"], "джин, тоник, лимон", {ask: "gin"});
+A("ck_currant", "Игристая смородина", 299, ["wn_sparkling"], "игристое вино, сироп «Чёрная смородина», ягоды");
+A("ck_redbull", "Водка Ред Булл", 459, OZ, OZname + ", Red Bull", {ch: [RB]});
+A("ck_sunrise", "Текила Санрайз", 299, ["tq_bar"], "текила, сок апельсиновый, сироп «Гренадин», апельсин", {ask: "tequila"});
+A("ck_indigo", "Индиго", 339, ["v_husky", "lq_curacao"], "водка «Хаски», ликёр «Кюрасао Блю», сиропы «Лимон», «Клубника», лимон, сок ананасовый");
+A("ck_mojito", "Кул Мохито", 299, ["rm_skeleton"], "ром «Кул Скелетон», лайм, «БонаАква», мята, сахарный сироп");
+A("ck_fincherry", "Фин Черри", 299, ["v_husky_cur"], "водка «Хаски Северная смородина», сироп «Вишня», сок вишнёвый, сироп «Лимон»");
+A("ck_finorange", "Фин Орандж", 299, ["v_husky_cur"], "водка «Хаски Северная смородина», сиропы «Клубника», «Лайм», сок апельсиновый, смородина");
+A("ck_piranha", "Охота на пиранью", 299, OZ, OZname + ", «Добрый Лимон-лайм», сироп «Кюрасао Блю», мармелад");
+A("ck_rox_tropic", "Рокс Тропики", 299, OZ, OZname + ", сок ананасовый, сироп «Арбуз», лайм");
+A("ck_apple", "Дерзкое яблоко", 299, ["ns_amg_grape"], "настойка «АМГ Грейпфрут с лимоном», сок яблочный, сиропы «Лимон», «Лайм», лайм");
+A("ck_colada", "Пина Колада", 399, ["rm_coco"], "ром «Румбарум Кокос», сироп «Кокос», сок ананасовый, сливки");
+A("ck_raspbanana", "Малина-банана Айс", 299, ["gn_broom"], "джин «Брум», бананы, сиропы «Банан», «Малина», сок лимона");
+A("ck_cinzano", "Чинзано Тоник", 409, ["vm_cinzano"], "вермут «Чинзано Бьянко», тоник, лайм");
+A("ck_rox_sun", "Рокс Солнечный удар", 299, OZ, OZname + ", сок апельсиновый, сироп «Апельсин», апельсин");
+A("ck_rox_night", "Рокс Ночь", 299, OZ, OZname + ", сок вишнёвый, сиропы «Гренадин», «Кюрасао Блю», лимон");
+A("ck_pinky", "Пинки", 299, ["wn_sparkling"], "игристое вино, клубника, клубничный сироп, мята");
+A("ck_aperol", "Апероль Спритц", 409, ["ap_aperol", "wn_sparkling"], "«Апероль», игристое вино, «БонаАква», апельсин");
+A("ck_longisland", "Лонг Айленд", [["165 мл", 299], ["двойная 330 мл", 499]], ["v_5oz", "lq_triple", "rm_skeleton", "tq_bar", "gn_broom"],
+  OZname + ", ликёр «Трипл Сек», ром «Кул Скелетон», текила, джин, «Добрый Кола», сироп «Лимон», лимон", {ask: "tequila"});
+A("ck_whiterussian", "Белый русский", 299, ["v_5oz", "lq_coffee"], OZname + ", ликёр «Кофейный», сливки");
+A("ck_glint", "Глинтвейн Таёжный", [["210 мл", 299], ["двойная 420 мл", 499]], [], "красное вино, апельсины, мёд, корица", {any: REDWINE});
+A("ck_anchan", "Лимонад анчанный", 299, ["gn_broom"], "джин «Брум», настой анчана, «БонаАква», лимоны");
+A("ck_medovuha", "Медовуха", 299, ["rm_skeleton"], "мёд, вода, ром «Скелетон», сок яблочный, сироп «Имбирный пряник», апельсины, имбирь");
+A("ck_applesmash", "Яблочный Смэш", 359, ["v_birch_gold"], "водка «Белая Берёзка Золотая», сироп «Зелёное яблоко», сок яблочный, сироп «Лимон», «БонаАква», лимон, мята");
+A("ck_loveis", "Лав из", 409, ["v_birch"], "водка «Белая Берёзка», сок ананасовый, «БонаАква», сироп «Арбуз», лайм");
+S("Горячие");
+A("hk_buckthorn", "Облепиха ХОТ", 299, OZ, OZname + ", морс из облепихи, облепиха, вода, сахар");
+A("hk_currant", "Смородина ХОТ", 299, OZ, OZname + ", сок апельсиновый, смородина, вода, сахар, апельсин");
+A("hk_cherry", "Вишня ХОТ", 299, OZ, OZname + ", сок ананасовый, вишня, вода, сахар, апельсин");
+A("hk_cranberry", "Клюква ХОТ", 299, OZ, OZname + ", сок яблочный, клюква, вода, сахар");
+A("hk_lemon", "Лимон ХОТ", 299, OZ, OZname + ", апельсины, лимон, вода, сахар");
+S("Алёша");
+const AL = OZname + ", сок грейпфрутовый, сироп «Гренадин»";
+A("al_meter", "Метровый Алёша (15 шотов)", 819, OZ, AL);
+A("al_six", "Алёша 6 шотов", 409, OZ, AL);
+A("al_ice", "Алексей в стакане Айс", [["220 мл", 409], ["двойная 440 мл", 669]], OZ, AL);
+S("Битва Алёш (12 шотов)");
+A("ba_pink", "Битва Алёш Пинк", 669, OZ, OZname + ", сок ананасовый, сливки, сироп «Клубника»");
+A("ba_sun", "Солнечный Удар", 669, OZ, OZname + ", сок апельсиновый, сироп «Апельсин»");
+A("ba_tropic", "Битва Алёш Тропики", 669, OZ, OZname + ", сок ананасовый, сироп «Арбуз»");
+A("ba_night", "Битва Алёш Ночь", 669, OZ, OZname + ", сок вишнёвый, сиропы «Гренадин», «Кюрасао Блю»");
+A("ba_popovich", "Алёша Попович", 669, OZ, AL);
+
+C("Крепкий алкоголь"); S("Водка");
+many([["v_5oz", "Водка Пять Озёр"], ["v_husky", "Водка Хаски Original"], ["v_husky_cur", "Водка Хаски Северная смородина"],
+  ["v_birch", "Водка Белая Берёзка"], ["v_birch_gold", "Водка Белая Берёзка Золотая"]], 179);
+I("v_gastronom", "Водка Gastronom Купаж № 1", 279);
+I("v_samo_rye", "Самогрэй Ржаной", 309);
+I("v_samo_apple", "Самогрэй Яблочный", 309);
+I("v_birchset", "Сет 4 Берёзки и закуска с паштетом", 979, {need: ["v_birch", "cz_pate"], info: "водка «Белая Берёзка» 4 шота, закуска бутербродная с паштетом"});
+S("Настойки");
+I("ns_amg_grape", "Настойка АМГ Грейпфрут с лимоном", 179);
+I("ns_amg_peach", "Настойка АМГ Персик", 179);
+I("ns_onegin_apple", "Онегин Гурмэ Яблоко", 429);
+I("ns_onegin_cur", "Онегин Гурмэ Чёрная смородина", 429);
+S("Виски");
+I("wh_harats", "Виски Харатс", 299);
+I("wh_holygun", "Виски Холи Ган", 299);
+I("wh_krutoyar", "Виски Крутояр", 299);
+I("wh_royal", "Виски Роял Рантамбор", 499);
+S("Коньяк");
+I("cg_abrau5", "Коньяк Абрау 5*", 329);
+I("cg_abrau1870", "Коньяк Абрау 1870 КВВК", 499);
+I("cg_sar5", "Сараджишвили 5 лет", 379);
+I("cg_sarvs", "Сараджишвили VS", 499);
+S("Ром");
+I("rm_skeleton", "Ром Кул Скелетон", 299);
+I("rm_spiced", "Ром Румбарум Пряный", 299);
+I("rm_coco", "Ром Румбарум Кокос", 299);
+S("Текила");
+I("tq_bar", "Текила Бар Эдишн", 299);
+I("tq_rancho", "Текила Ранчо Алегре Бланко", 439);
+I("tq_espolon", "Текила Эсполон Бланко", 589);
+S("Абсент и джин");
+I("ab_absinthe", "Абсент", 299);
+I("gn_broom", "Джин Брум", 299);
+S("Ликёры");
+I("lq_altai_amber", "Легенды Алтая Янтарная", 299);
+I("lq_altai", "Легенды Алтая", 299);
+I("lq_sambuca", "Самбука", 299);
+I("lq_tsar", "Ликёр Царский Сливочный", 299);
+S("Вермут, аперитив, биттер");
+I("vm_cinzano", "Вермут Чинзано Бьянко", 259);
+I("ap_aperol", "Апероль", 319);
+I("ap_sarti", "Сарти", 409);
+I("bt_campari", "Кампари", 339);
+/* Есть только в составе коктейлей, отдельно не продаются */
+[["lq_coffee", "Ликёр «Кофейный»"], ["lq_triple", "Ликёр «Трипл Сек»"], ["lq_curacao", "Ликёр «Кюрасао Блю»"]]
+  .forEach(([id, name]) => extra.push({id, name, cat: "Крепкий алкоголь", sub: "Только в коктейлях", v: []}));
+
+C("Вино");
+const glass = [["150 мл", 259], ["бутылка 750 мл", 1289]];
+const carafe = [["200 мл", 259], ["1 л", 1289]];
+const gb = (a, b) => [["150 мл", a], ["бутылка 750 мл", b]];
+const bottle = p => [["бутылка 750 мл", p]];
+S("Красное");
+I("wn_home_red", "Домашнее вино красное", carafe);
+I("wn_mak_semi", "Каберне Макитра полусладкое", glass);
+I("wn_mak_dry", "Каберне Макитра сухое", glass);
+I("wn_duo_red", "Шато Тамань Дуо красное сухое", gb(379, 1889));
+I("wn_pomegranate", "Джейран Гранат", bottle(1849));
+I("wn_kindz", "Бадагони Киндзмараули", bottle(2149));
+I("wn_alaz_red", "Бадагони Алазанская долина красное", gb(409, 2039));
+I("wn_taman_red", "Красное Тамани (Шато Тамань)", bottle(1659));
+I("wn_rouge_dry", "Шато Тамань Селект Руж сухое", gb(379, 1889));
+I("wn_rouge_semi", "Шато Тамань Селект Руж полусладкое", bottle(1849));
+I("wn_anima", "Анима Аристов Мисчела", bottle(1949));
+S("Белое");
+I("wn_home_white", "Домашнее вино белое", carafe);
+I("wn_mak_white", "Макитра белое сухое", glass);
+I("wn_blanc", "Шато Тамань Селект Блан", bottle(1949));
+I("wn_duo_white", "Шато Тамань Дуо белое сухое", gb(379, 1889));
+I("wn_alaz_white", "Бадагони Алазанская долина белое", gb(409, 2039));
+I("wn_verde", "Аристов Верде", bottle(2099));
+I("wn_gruner", "Высокий Берег Грюнер", bottle(2099));
+I("wn_riesling", "Высокий Берег Рислинг", bottle(1999));
+S("Розовое");
+I("wn_rose", "Роза Тамани (Шато Тамань)", gb(359, 1789));
+S("Игристое");
+I("wn_sparkling", "Игристое вино белое полусладкое", glass);
+I("wn_bruni_asti", "Бруни Асти", bottle(2899));
+I("wn_bruni_pros", "Бруни Просекко", bottle(2899));
+I("wn_abrau_brut", "Абрау Резерв белое брют", bottle(1599));
+I("wn_abrau_rose", "Абрау Резерв брют розе", bottle(1599));
+I("wn_mel_semi", "Меланжери полусладкое белое", bottle(1289));
+I("wn_mel_brut", "Меланжери брют белое", bottle(1289));
+
+return {items: out, extra};
+})();
+
+</script>
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => Number.isFinite(+v) ? +v : 0;
+const money = v => num(v).toLocaleString("ru-RU",{maximumFractionDigits:0})+" ₽";
+const money2 = v => num(v).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
+const hhmm = t => new Date(num(t)).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+const itemsOf = t => Array.isArray(t&&t.items)?t.items.filter(Boolean):[];
+const sumOf = list => list.reduce((s,i)=>s+num(i.price)*num(i.qty),0);
+const totalOf = t => sumOf(itemsOf(t));
+const clone = o => JSON.parse(JSON.stringify(o));
+const uidGen = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Целое от 1 до max из того, что вписал официант, иначе 0 */
+const whole = (v,max) => { const s=String(v==null?"":v).trim(); const n=/^\d+$/.test(s)?+s:0; return n>=1&&n<=max?n:0; };
+const low = s => String(s).toLowerCase().replace(/ё/g,"е");
+
+/* ---------- Хранилище: база артефакта, иначе память телефона ---------- */
+const KEY="shk-waiter-v1";
+let mode="loading", me="local", db=null, canStore=true;
+const SINGLE={profile:1,menu2:1};
+const base={tables:{},checks:{},stop:{},profile:{},menu2:{}};   // подтверждённые данные
+const pending=new Map(), queues=new Map();                     // ещё не записанные изменения
+function view(kind){
+  if(SINGLE[kind]){const p=pending.get(kind);return p?p.val:base[kind];}
+  const out=Object.assign({},base[kind]);
+  for(const p of pending.values()) if(p.kind===kind){ if(p.val===null) delete out[p.id]; else out[p.id]=p.val; }
+  return out;
+}
+function persistLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify(base));canStore=true;return true;}
+  catch(e){canStore=false;return false;}
+}
+function ref(kind,id){
+  if(kind==="tables") return db.doc("tables/"+id);
+  if(kind==="stop") return db.doc("stop/"+id);
+  if(kind==="menu2") return db.doc("config/menu2");
+  if(kind==="profile") return db.doc("data/users/"+me+"/waiter");
+  return db.doc("data/users/"+me+"/waiter/checks/"+id);
+}
+/* val === null удаляет запись. Возвращает true, если сохранено. */
+function write(kind,id,val){
+  const key=SINGLE[kind]?kind:kind+"/"+id;
+  if(mode!=="db"){
+    if(SINGLE[kind]) base[kind]=val;
+    else if(val===null) delete base[kind][id]; else base[kind][id]=val;
+    if(!persistLocal()) toast("Телефон не даёт сохранить данные. Они пропадут после закрытия страницы.");
+    render(); return Promise.resolve(true);
+  }
+  const entry={kind,id,val}; pending.set(key,entry); render();
+  const run=async()=>{
+    try{
+      const r=ref(kind,id);
+      try{ val===null?await r.delete():await r.set(val); }
+      catch(e){ if(e&&e.code==="unavailable"){await new Promise(f=>setTimeout(f,800));val===null?await r.delete():await r.set(val);} else throw e; }
+      if(pending.get(key)===entry){
+        if(SINGLE[kind]) base[kind]=val;
+        else if(val===null) delete base[kind][id]; else base[kind][id]=val;
+        pending.delete(key);
+      }
+      render(); return true;
+    }catch(e){
+      if(pending.get(key)===entry) pending.delete(key);
+      toast(e&&e.code==="invalid_argument"?"Не сохранено: у вас нет права записи в этом приложении.":"Не сохранено. Проверьте интернет и повторите.");
+      render(); return false;
+    }
+  };
+  const p=(queues.get(key)||Promise.resolve()).then(run); queues.set(key,p); return p;
+}
+function startLocal(){
+  mode="local";
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s) for(const k in base) if(s[k]&&typeof s[k]==="object") base[k]=s[k];}catch(e){canStore=false;}
+  render();
+}
+async function start(){
+  try{
+    if(window.claude&&window.claude.use){
+      const [d,u]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+      const id=u?await u.id():null;
+      if(d&&id){db=d;me=id;mode="db";subscribe();return;}
+    }
+  }catch(e){}
+  startLocal();
+}
+function subscribe(){
+  const waiting=new Set(["tables","checks","stop","profile","menu2"]);
+  const timer=setTimeout(()=>{ if(waiting.size){waiting.clear();toast("Нет связи с базой. Данные могут быть неполными.");render();} },10000);
+  const done=k=>{waiting.delete(k); if(!waiting.size) clearTimeout(timer); render();};
+  isReady=()=>!waiting.size;
+  const fail=k=>()=>{toast("Не удалось загрузить данные. Откройте страницу заново.");done(k);};
+  const coll=(q,k)=>q.onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());base[k]=o;done(k);},fail(k));
+  const one=(r,k)=>r.onSnapshot(s=>{base[k]=s.exists?s.data():{};done(k);},fail(k));
+  coll(db.collection("tables"),"tables");
+  coll(db.collection("stop"),"stop");
+  coll(db.collection("data/users/"+me+"/waiter/checks").orderBy("closedAt","desc").limit(1000),"checks");
+  one(ref("profile"),"profile"); one(ref("menu2"),"menu2");
+  render();
+}
+let isReady=()=>mode==="local";
+
+/* ---------- Меню с вашими правками ---------- */
+const OWN="Свои позиции";
+let menuCache=null, menuSrc=null;
+function menu(){
+  const m=view("menu2")||{};
+  if(menuCache&&menuSrc===m) return menuCache;
+  const prices=m.prices||{};
+  const priced=it=>Object.assign({},it,{v:it.v.map((v,i)=>{const k=it.id+"|"+i;return Object.assign({},v,{p:k in prices?num(prices[k]):v.p});})});
+  const items=SHK.items.map(priced);
+  for(const c of (Array.isArray(m.custom)?m.custom:[]))
+    items.push(priced({id:String(c.id),name:String(c.name),cat:String(c.cat),sub:OWN,v:[{l:"",p:num(c.price),need:[]}]}));
+  const all=items.concat(SHK.extra), byId=new Map(all.map(i=>[i.id,i])), cats=[...new Set(items.map(i=>i.cat))];
+  menuSrc=m; return menuCache={items,all,byId,cats};
+}
+const nameOf=id=>{const i=menu().byId.get(id);return i?i.name:id;};
+const names=ids=>[...new Set(ids)].map(nameOf).join(", ");
+
+/* ---------- Стоп-лист ----------
+   Позиция закрыта, если она сама на стопе или закрыто то, без чего её не приготовить. */
+function stopCalc(S){
+  const M=menu(), memo=new Map();
+  function st(id){
+    if(memo.has(id)) return memo.get(id);
+    const res={direct:!!S[id],blocked:!!S[id],why:[],warn:""}; memo.set(id,res);
+    const it=M.byId.get(id); if(!it) return res;
+    const dead=d=>st(d).blocked;
+    const why=(it.need||[]).filter(dead);
+    if(it.any){
+      const gone=it.any.ids.filter(dead);
+      if(gone.length===it.any.ids.length) why.push(...gone);
+      else if(gone.length) res.warn=`На стопе: ${names(gone)}. Какой ${it.any.what==="красное вино"?"сорт красного вина":it.any.what} идёт в этот напиток, в меню не указано. Уточните у бармена.`;
+    }
+    for(const g of (it.ch||[])) if(g.o.every(([,d])=>d&&dead(d))) why.push(...g.o.map(o=>o[1]));
+    if(it.v.length&&it.v.every(v=>v.need.some(dead))) it.v.forEach(v=>why.push(...v.need.filter(dead)));
+    res.why=[...new Set(why)]; res.blocked=res.direct||!!res.why.length;
+    return res;
+  }
+  return {st,
+    variantOff:v=>v.need.filter(d=>st(d).blocked),
+    /* Причина, по которой строку заказа сейчас нельзя повторить */
+    line(l){
+      const it=l.key&&M.byId.get(l.key); if(!it) return "";
+      const s=st(it.id); if(s.direct) return "на стопе";
+      const v=it.v[num(l.vi)]||{need:[]};
+      const gone=s.why.concat(v.need,Array.isArray(l.deps)?l.deps:[]).filter(d=>st(d).blocked);
+      return gone.length?"на стопе: "+names(gone):"";
+    }};
+}
+const stops=()=>stopCalc(view("stop"));
+const reason=s=>s.direct?"Поставлено на стоп":"Закрыто, на стопе: "+names(s.why);
+/* Где используется позиция: коктейли, наборы, гарниры */
+function dependents(id){
+  const out=[];
+  for(const it of menu().items){
+    if((it.need||[]).includes(id)) out.push({it,tail:""});
+    else if(it.any&&it.any.ids.includes(id)) out.push({it,tail:" (марка не указана)"});
+    else {
+      const v=it.v.find(v=>v.need.includes(id));
+      if(v) out.push({it,tail:" (только «"+v.l+"»)"});
+      else for(const g of (it.ch||[])){const o=g.o.find(o=>o[1]===id);if(o){out.push({it,tail:" (выбор «"+o[0]+"»)"});break;}}
+    }
+  }
+  return out;
+}
+
+/* ---------- Состояние экрана ---------- */
+const ui={page:"orders",table:null,period:"shift",view:"all",q:"",mcat:"",stab:"alco",scat:"",sq:"",ask:null};
+let over=null; const closing=new Set();
+let holdUntil=0, holdTimer;   // пауза перерисовки после ввода, чтобы не терялся следующий тап
+const checkList=()=>Object.entries(view("checks")).map(([id,c])=>Object.assign({id},c));
+/* Строки, уже оплаченные отдельным счётом, в открытом столе не показываются */
+function openTables(){
+  const paid=new Set();
+  for(const c of checkList()) for(const i of itemsOf(c)) paid.add(num(c.openedAt)+"|"+num(c.num)+"|"+i.id);
+  return Object.entries(view("tables")).filter(([id])=>!closing.has(id)).map(([id,t])=>
+    Object.assign({},t,{id,items:itemsOf(t).filter(i=>!paid.has(num(t.openedAt)+"|"+num(t.num)+"|"+i.id))})).sort((a,b)=>num(a.num)-num(b.num));
+}
+const isMine=t=>t.owner===me;
+const myTables=()=>openTables().filter(isMine);
+const curTable=()=>myTables().find(x=>x.id===ui.table);
+function saveTable(t){const v=clone(t);const id=v.id;delete v.id;return write("tables",id,v);}
+const guestsUsed=t=>[...new Set(itemsOf(t).map(i=>num(i.guest)))].sort((a,b)=>a-b);
+
+/* ---------- Экраны ---------- */
+function render(){
+  if(mode==="loading"||(mode==="db"&&!isReady())) return;
+  clearTimeout(holdTimer);
+  if(Date.now()<holdUntil){holdTimer=setTimeout(render,holdUntil-Date.now()+10);return;}
+  const main=$("main"), a=document.activeElement;
+  $("count").textContent=myTables().length;
+  refreshOver();
+  if(ui.page==="table"&&!curTable()) ui.page="orders";
+  $("fab").hidden=ui.page!=="orders";
+  if(a&&a.tagName==="INPUT"&&main.contains(a)){   // не сбиваем ввод
+    if(a.id==="sq") $("sbody").innerHTML=stopBody();
+    return;
+  }
+  const opened=[...main.querySelectorAll("details[open]")].map(d=>d.dataset.k);
+  main.innerHTML={orders:pOrders,table:pTable,profile:pProfile,menu:pMenu,stop:pStop}[ui.page]();
+  main.querySelectorAll("details").forEach(d=>{if(opened.includes(d.dataset.k))d.open=true;});
+}
+function card(t){
+  const it=itemsOf(t), course=Math.max(1,...it.map(i=>num(i.course))), pre=t.status==="pre";
+  return `<button class="card${pre?" pre":""}" data-a="open" data-id="${esc(t.id)}">
+  <span class="chead"><span><b>Стол ${num(t.num)}</b><small>${pre?"Заказ в пречеке":"В работе"}</small></span><span class="r">Курс ${course}<br>${hhmm(t.openedAt)}</span></span>
+  <span class="clist${it.length>3?" long":""}">${it.length?it.map(i=>`<span class="cline"><b>${num(i.course)}к${num(i.guest)}п</b><span>${esc(i.name)}${num(i.qty)>1?" ×"+num(i.qty):""}</span></span>`).join(""):'<span class="note">Заказ пока пуст</span>'}</span>
+  <span class="cfoot"><span>👤 ${num(t.guests)}</span><span class="sum">${money(totalOf(t))}</span></span></button>`;
+}
+function pOrders(){
+  const list=myTables();
+  return `<h1>Мои заказы</h1>
+  ${list.length?`<div class="grid">${list.map(card).join("")}</div>`:`<div class="empty"><b>Открытых столов нет</b><br>Нажмите «+» справа внизу, чтобы добавить стол.</div>`}`;
+}
+function lineRow(i,S,showGuest){
+  const off=S.line(i);
+  return `<div class="row"><div><button class="tag" data-a="move" data-id="${esc(i.id)}" aria-label="Изменить гостя и курс">${showGuest?`${num(i.course)}к${num(i.guest)}п`:`${num(i.course)}к`}</button>${esc(i.name)}<div class="note">${money(i.price)} × ${num(i.qty)} = ${money(num(i.price)*num(i.qty))}</div>${off?`<span class="why">${esc(off)}</span>`:""}</div>
+  <div class="step"><button data-a="qty" data-id="${esc(i.id)}" data-v="-1" aria-label="Убрать порцию">−</button><span>${num(i.qty)}</span><button data-a="qty" data-id="${esc(i.id)}" data-v="1" aria-label="Добавить порцию" ${off?"disabled":""}>+</button></div></div>`;
+}
+function pTable(){
+  const t=curTable(), it=itemsOf(t), pre=t.status==="pre", S=stops();
+  const sorted=[...it].sort((a,b)=>num(a.course)-num(b.course)||num(a.guest)-num(b.guest));
+  const split=ui.view==="split";
+  const body=!sorted.length?'<div class="panel"><p class="note">В заказе пока ничего нет.</p></div>'
+    :!split?`<div class="panel lines">${sorted.map(i=>lineRow(i,S,true)).join("")}</div>`
+    :guestsUsed(t).map(g=>{const l=sorted.filter(i=>num(i.guest)===g);return `<div class="panel"><div class="row"><h2 style="margin:0">Гость ${g}</h2><span class="sum">${money(sumOf(l))}</span></div><div class="lines">${l.map(i=>lineRow(i,S,false)).join("")}</div>
+      <div class="two"><button class="btn line small" data-a="pickg" data-v="${g}">+ Блюдо гостю ${g}</button><button class="btn small" data-a="settleg" data-v="${g}">Рассчитать гостя ${g}</button></div></div>`}).join("");
+  return `<button class="link" data-a="go" data-v="orders">← Мои заказы</button>
+  <h1>Стол ${num(t.num)}</h1>
+  <p class="note">${pre?"Заказ в пречеке":"В работе"}, открыт в ${hhmm(t.openedAt)}</p>
+  <label class="row panel">Гостей за столом<input class="input price" id="tguests" type="number" inputmode="numeric" min="1" max="99" value="${num(t.guests)}"></label>
+  <div class="seg"><button data-a="view" data-v="all" aria-pressed="${!split}">Весь заказ</button><button data-a="view" data-v="split" aria-pressed="${split}">По гостям</button></div>
+  ${body}
+  <div class="two"><button class="btn line" data-a="pick">+ Блюдо</button><button class="btn line" data-a="guest">👤 Гость</button></div>
+  <div class="row panel pay"><div>${split?"Остаток по столу":"Итого"}</div><div class="big">${money(totalOf(t))}</div></div>
+  <div class="two"><button class="btn alt" data-a="pre" ${it.length?"":"disabled"}>${pre?"Вернуть в работу":"Пречек"}</button><button class="btn" data-a="settle" ${it.length?"":"disabled"}>Рассчитать всё</button></div>
+  <button class="link" data-a="drop">${ui.ask==="drop"?"Нажмите ещё раз, чтобы удалить стол без оплаты":"Удалить стол без оплаты"}</button>`;
+}
+/* Смена считается с 06:00 до 06:00, чтобы ночные чеки не уходили в следующий день */
+const shiftDay=t=>new Date(num(t)-6*36e5);
+function inPeriod(t){
+  if(ui.period==="all") return true;
+  const a=shiftDay(t), b=shiftDay(Date.now());
+  if(a.getFullYear()!==b.getFullYear()||a.getMonth()!==b.getMonth()) return false;
+  return ui.period==="month"||a.getDate()===b.getDate();
+}
+function pProfile(){
+  const list=checkList().filter(c=>inPeriod(c.closedAt)).sort((a,b)=>num(b.closedAt)-num(a.closedAt));
+  const rev=list.reduce((s,c)=>s+num(c.total),0), tips=list.reduce((s,c)=>s+num(c.tip),0), pay=Math.round(rev*1.5)/100;
+  const seg=[["shift","Смена"],["month","Месяц"],["all","Всё время"]];
+  return `<h1>Профиль</h1>
+  <label class="field">Ваше имя<input class="input" id="name" maxlength="40" value="${esc((view("profile")||{}).name||"")}" placeholder="Например, как на бейдже"></label>
+  <div class="seg">${seg.map(([v,n])=>`<button data-a="period" data-v="${v}" aria-pressed="${ui.period===v}">${n}</button>`).join("")}</div>
+  <div class="panel pay"><div>ЗП выручка</div><div class="big">${money2(pay)}</div><div>1,5% от чистой выручки</div></div>
+  <div class="panel"><div class="note">Чистая выручка (без чаевых)</div><div class="big">${money(rev)}</div></div>
+  <div class="panel lines"><div class="row"><div>Чаевые</div><b>${money(tips)}</b></div><div class="row"><div>ЗП выручка и чаевые вместе</div><b>${money2(pay+tips)}</b></div><div class="row"><div>Закрыто чеков</div><b>${list.length}</b></div></div>
+  <h2>Закрытые чеки</h2>
+  <div class="panel lines">${list.length?list.slice(0,100).map(c=>`<div class="row"><div><b>Стол ${num(c.num)}${c.guest?", гость "+num(c.guest):""}</b>, ${new Date(num(c.closedAt)).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})} в ${hhmm(c.closedAt)}<div class="note">${num(c.tip)?"Чай "+money(c.tip):"Без чаевых"}</div><button class="link" data-a="delcheck" data-id="${esc(c.id)}">${ui.ask===c.id?"Точно удалить? Нажмите ещё раз":"Удалить чек"}</button></div><b class="sum">${money(c.total)}</b></div>`).join(""):'<p class="note">За этот период закрытых чеков нет.</p>'}</div>
+  ${list.length>100?'<p class="note">Показаны последние 100 чеков, в суммах учтены все загруженные.</p>':""}
+  ${Object.keys(view("checks")).length>=1000?'<p class="note">Загружаются только последние 1000 чеков.</p>':""}
+  <p class="note">${mode==="db"?"Чеки и зарплата сохраняются в приложении под вашим аккаунтом и другим официантам не видны.":canStore?"Данные сохраняются только на этом телефоне. Если удалить значок приложения или очистить данные, они пропадут.":"Браузер не даёт сохранять данные. Они пропадут после закрытия страницы."}</p>`;
+}
+const chipRow=(a,cur,list)=>`<div class="chips flow">${list.map(c=>`<button data-a="${a}" data-v="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join("")}</div>`;
+/* Заголовки подгрупп внутри списка */
+function grouped(list,row,withCat){
+  let last=null;
+  return list.map(i=>{const h=withCat?i.cat+(i.sub?" · "+i.sub:""):i.sub;const head=h&&h!==last?`<h3>${esc(h)}</h3>`:"";last=h;return head+row(i);}).join("");
+}
+function pMenu(){
+  if(!menu().cats.includes(ui.mcat)) ui.mcat=menu().cats[0];
+  return `<h1>Меню и цены</h1>
+  <p class="note">Измените цену, и она будет действовать для следующих добавлений в заказ.</p>
+  <button class="btn line" data-a="custom">+ Своя позиция</button>
+  <input class="input" id="mq" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо" value="${esc(ui.q)}">
+  ${chipRow("mcat",ui.q?"":ui.mcat,menu().cats)}
+  <div id="mlist">${menuRows()}</div>`;
+}
+function menuRows(){
+  const q=low(ui.q.trim()), l=menu().items.filter(i=>q?low(i.name).includes(q):i.cat===ui.mcat);
+  return grouped(l,m=>m.v.map((v,k)=>`<label class="row srow"><span style="min-width:0">${esc(m.name)}${v.l?", "+esc(v.l):""}</span><input class="input price" type="number" inputmode="numeric" min="0" step="1" data-price="${esc(m.id+"|"+k)}" value="${v.p}"></label>`).join(""),!!q)||'<p class="note">Ничего не найдено.</p>';
+}
+
+/* ---------- Экран «Стоп-лист» ---------- */
+const ALCO=["Крепкий алкоголь","Вино"];
+function stopSummary(){
+  const S=stops(), direct=[], closed=[], partial=[], warns=[];
+  for(const it of menu().all){
+    const s=S.st(it.id);
+    if(s.direct) direct.push(it);
+    else if(s.blocked) closed.push(it);
+    else {
+      if(s.warn) warns.push({it,text:s.warn});
+      const off=[];
+      it.v.forEach(v=>{const g=S.variantOff(v);if(g.length)off.push(`нельзя «${v.l}», на стопе: ${names(g)}`);});
+      for(const g of (it.ch||[])) for(const [label,d] of g.o) if(d&&S.st(d).blocked) off.push(`нельзя выбрать «${label}»`);
+      if(off.length) partial.push({it,text:off.join("; ")});
+    }
+  }
+  return {S,direct,closed,partial,warns};
+}
+function stopRow(it,S){
+  const s=S.st(it.id), deps=dependents(it.id);
+  const list=deps.map(d=>d.it.name+d.tail).join(", ");
+  const info=!deps.length?"":s.blocked&&s.direct?`<span class="why">Затронуто (${deps.length}): ${esc(list)}</span>`
+    :`<details data-k="${esc(it.id)}"><summary>Где используется: ${deps.length}</summary><small>${esc(list)}</small></details>`;
+  return `<div class="srow${s.blocked?" off":""}"><div>${esc(it.name)}${s.blocked&&!s.direct?`<span class="why">${esc(reason(s))}</span>`:""}${s.warn?`<span class="warn">${esc(s.warn)}</span>`:""}${info}</div>
+  <button class="sbtn${s.direct?" on":""}" data-a="stop" data-v="${esc(it.id)}" aria-pressed="${s.direct}" aria-label="${esc((s.direct?"Снять со стопа: ":"Поставить на стоп: ")+it.name)}">${s.direct?"Снять":"На стоп"}</button></div>`;
+}
+function stopBody(){
+  const M=menu(), q=low(ui.sq.trim()), match=i=>!q||low(i.name).includes(q);
+  if(ui.stab==="on"){
+    const {S,direct,closed,partial,warns}=stopSummary();
+    if(!direct.length&&!closed.length&&!partial.length&&!warns.length) return '<p class="note">Стоп-лист пуст, всё в продаже.</p>';
+    const sec=(title,rows)=>rows.length?`<h2>${title}</h2>${rows.join("")}`:"";
+    const plain=(it,cls,text)=>`<div class="srow"><div>${esc(it.name)}<span class="${cls}">${esc(text)}</span></div></div>`;
+    return sec("Поставлены на стоп",direct.filter(match).map(i=>stopRow(i,S)))
+      +sec("Закрылись из-за них",closed.filter(match).map(i=>plain(i,"why",reason(S.st(i.id)))))
+      +sec("Спросить у бармена",warns.filter(w=>match(w.it)).map(w=>plain(w.it,"warn",w.text)))
+      +sec("Продаются с ограничением",partial.filter(w=>match(w.it)).map(w=>plain(w.it,"warn",w.text)));
+  }
+  const S=stops();
+  let l;
+  if(ui.stab==="alco") l=M.all.filter(i=>ALCO.includes(i.cat)&&!i.need&&match(i))
+    .sort((a,b)=>ALCO.indexOf(a.cat)-ALCO.indexOf(b.cat));
+  else l=M.all.filter(i=>q?match(i):i.cat===ui.scat);
+  return grouped(l,i=>stopRow(i,S),ui.stab==="alco"||!!q)||'<p class="note">Ничего не найдено.</p>';
+}
+function pStop(){
+  const {direct,closed}=stopSummary(), M=menu();
+  if(!M.cats.includes(ui.scat)) ui.scat=M.cats[0];
+  return `<h1>Стоп-лист</h1>
+  <p class="note">${mode==="db"?"Список общий для всех официантов в этом приложении.":"Список действует только на этом телефоне и другим официантам не передаётся."} Стоп на алкоголь сразу закрывает коктейли, в которых он есть.</p>
+  <div class="panel row pay"><div>На стопе: <b>${direct.length}</b></div><div>Закрылись из-за них: <b>${closed.length}</b></div></div>
+  <div class="seg">${[["alco","Алкоголь"],["all","Все позиции"],["on","Сейчас на стопе"]].map(([v,n])=>`<button data-a="stab" data-v="${v}" aria-pressed="${ui.stab===v}">${n}</button>`).join("")}</div>
+  <input class="input" id="sq" type="search" placeholder="Найти позицию" aria-label="Найти позицию в стоп-листе" value="${esc(ui.sq)}">
+  ${ui.stab==="all"?chipRow("scat",ui.sq?"":ui.scat,M.cats):""}
+  <div id="sbody">${stopBody()}</div>`;
+}
+
+/* ---------- Выбор блюда ---------- */
+function priceLabel(it){const p=it.v.map(v=>v.p);return p.map(x=>num(x).toLocaleString("ru-RU")).join(" / ")+" ₽";}
+const simple=it=>it.v.length===1&&!(it.ch&&it.ch.length);
+function dishRow(it,S,t){
+  const o=over, s=S.st(it.id), n=itemsOf(t).filter(i=>i.key===it.id).reduce((a,i)=>a+num(i.qty),0);
+  const text=`<span>${esc(it.name)}${s.blocked?' <span class="badge">СТОП</span>':""}${n?` <em>×${n}</em>`:""}${it.info?`<small>${esc(it.info)}</small>`:""}${s.blocked?`<small class="why">${esc(reason(s))}</small>`:""}${s.warn?`<small class="warn">${esc(s.warn)}</small>`:""}</span><b>${priceLabel(it)}</b>`;
+  if(s.blocked) return `<div class="dish off" aria-disabled="true">${text}</div>`;
+  const open=o.sel===it.id;
+  return `<button class="dish" data-a="dish" data-v="${esc(it.id)}" ${simple(it)?"":`aria-expanded="${open}"`}>${text}</button>${open?optsBox(it,S):""}`;
+}
+function optsBox(it,S){
+  const o=over, off=d=>d&&S.st(d).blocked;
+  const vars=it.v.length>1?`<div class="chips flow" role="group" aria-label="Порция">${it.v.map((v,k)=>`<button data-a="var" data-v="${k}" aria-pressed="${o.v===k}" ${S.variantOff(v).length?"disabled":""}>${esc(v.l||"обычная")}, ${money(v.p)}${S.variantOff(v).length?" (стоп)":""}</button>`).join("")}</div>`:"";
+  const groups=(it.ch||[]).map((g,gi)=>`<div><div class="note">${esc(g.t)}</div><div class="chips flow" role="group" aria-label="${esc(g.t)}">${g.o.map(([label,d],k)=>`<button data-a="ch" data-v="${gi}:${k}" aria-pressed="${o.ch[gi]===k}" ${off(d)?"disabled":""}>${esc(label)}${off(d)?" (стоп)":""}</button>`).join("")}</div></div>`).join("");
+  const miss=missing(it,S);
+  return `<div class="opts">${vars}${groups}<button class="btn small" data-a="addsel" ${miss?"disabled":""}>${miss?"Выберите: "+esc(miss):"Добавить гостю "+esc(whole(o.guest,99)||"?")}</button></div>`;
+}
+/* Что ещё не выбрано (или выбранное только что поставили на стоп) */
+function missing(it,S){
+  const o=over, m=[], v=it.v[o.v];
+  if(!v||S.variantOff(v).length) m.push("порцию");
+  (it.ch||[]).forEach((g,i)=>{const c=g.o[o.ch[i]];if(!c||(c[1]&&S.st(c[1]).blocked))m.push(g.t.toLowerCase());});
+  return m.join(", ");
+}
+function pickBody(){
+  const o=over, M=menu(), S=stops(), t=curTable(), q=low(o.q.trim());
+  const row=i=>dishRow(i,S,t);
+  if(q){
+    const l=M.items.filter(i=>low(i.name).includes(q));
+    return grouped(l.slice(0,60),row,true)+(l.length>60?'<p class="note">Показаны первые 60. Уточните название.</p>':"")||'<p class="note">Ничего не найдено. Свою позицию можно добавить в разделе «Меню и цены».</p>';
+  }
+  if(!o.cat) return `<div class="cats">${M.cats.map(c=>{const l=M.items.filter(i=>i.cat===c),x=l.filter(i=>S.st(i.id).blocked).length;return `<button data-a="cat" data-v="${esc(c)}">${esc(c)}<small>${l.length} поз.${x?`, на стопе ${x}`:""}</small></button>`}).join("")}</div>`;
+  const l=M.items.filter(i=>i.cat===o.cat), subs=[...new Set(l.map(i=>i.sub).filter(Boolean))];
+  return `<button class="link" data-a="cat" data-v="">← Все группы</button><h2>${esc(o.cat)}</h2>
+  ${subs.length>1?`<div class="chips flow">${subs.map((s,i)=>`<button data-a="jump" data-v="${i}">${esc(s)}</button>`).join("")}</div>`:""}${grouped(l,row,false)}`;
+}
+function redrawDishes(){
+  const box=$("dishes"); if(!box) return;
+  const s=box.scrollTop; box.innerHTML=pickBody(); box.scrollTop=s;
+  $("done").textContent="Готово, в заказе "+money(totalOf(curTable()));
+}
+function addDish(it,vi,ch){
+  const o=over, g=whole(o.guest,99);
+  if(!g){toast("Впишите номер гостя от 1 до 99");$("guest").focus();return false;}
+  const S=stops(), v=it.v[vi];
+  const picks=(it.ch||[]).map((gr,i)=>gr.o[ch[i]]);
+  if(!v||S.st(it.id).blocked||S.variantOff(v).length||picks.some(p=>!p||(p[1]&&S.st(p[1]).blocked))){toast("Эту позицию сейчас нельзя добавить: стоп-лист");return false;}
+  const name=it.name+(v.l?", "+v.l:"")+(picks.length?" ("+picks.map(p=>p[0]).join(", ")+")":"");
+  const deps=picks.map(p=>p[1]).filter(Boolean), course=o.course;
+  let more=false;
+  editTable(t=>{
+    const i=t.items.find(x=>x.key===it.id&&x.name===name&&x.course===course&&x.guest===g&&x.price===v.p);
+    if(i)i.qty++;else t.items.push({id:uidGen(),key:it.id,vi,deps,name,price:v.p,qty:1,course,guest:g});
+    if(g>num(t.guests)){t.guests=g;more=true;}
+    t.status="work";
+  });
+  toast(`Добавлено гостю ${g}: ${name}${more?`. Гостей за столом теперь ${g}`:""}`);
+  return true;
+}
+function guestBill(){
+  const t=curTable(), g=whole(over.n,99);
+  if(!g) return '<p class="note">Впишите номер гостя, чтобы увидеть его счёт.</p>';
+  const l=itemsOf(t).filter(i=>num(i.guest)===g);
+  return (l.length?`<div class="lines">${l.map(i=>`<div class="row"><div>${esc(i.name)} × ${num(i.qty)}</div><b>${money(num(i.price)*num(i.qty))}</b></div>`).join("")}</div><div class="row"><h2>Счёт гостя ${g}</h2><span class="sum">${money(sumOf(l))}</span></div>`:`<p class="note">У гостя ${g} пока ничего нет.</p>`)
+    +`<button class="btn line" data-a="pickg" data-v="${g}">+ Добавить блюда гостю ${g}</button><button class="btn" data-a="settleg" data-v="${g}" ${l.length?"":"disabled"}>Рассчитать гостя ${g} отдельно</button>`;
+}
+
+/* ---------- Всплывающие окна ---------- */
+function show(o){over=o;drawOver();}
+function hide(){over=null;$("over").innerHTML="";}
+/* Данные изменились, пока окно открыто */
+function refreshOver(){
+  if(!over) return;
+  if(["pick","guest","move","tip"].includes(over.type)&&!curTable()){hide();return;}
+  if(over.type==="pick") redrawDishes();
+  if(over.type==="guest") $("gbill").innerHTML=guestBill();
+}
+function drawOver(){
+  const o=over; if(!o){$("over").innerHTML="";return;}
+  let h="";
+  const sel=(id,label,cur)=>`<label class="field">${label}<select class="input" id="${id}">${[1,2,3,4,5].map(n=>`<option value="${n}" ${cur===n?"selected":""}>Курс ${n}</option>`).join("")}</select></label>`;
+  if(o.type==="drawer"){
+    const n=stopSummary().direct.length;
+    h=`<nav class="drawer" aria-label="Разделы"><div class="brand">Шашлыкофф</div>${[["orders","Мои заказы"],["stop","Стоп-лист"],["profile","Профиль"],["menu","Меню и цены"]].map(([p,t])=>`<button data-a="go" data-v="${p}" ${ui.page===p?'aria-current="page"':""}>${t}${p==="stop"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("")}</nav>`;
+  }else if(o.type==="new"){
+    h=`<div class="sheet" role="dialog" aria-label="Новый стол"><h2>Новый стол</h2>
+    <label class="field">Номер стола<input class="input huge" id="tnum" type="number" inputmode="numeric" min="1" max="999" placeholder="№"></label>
+    <label class="field">Количество гостей<input class="input huge" id="tg" type="number" inputmode="numeric" min="1" max="99" placeholder="Сколько"></label>
+    <p class="err" id="nerr" role="alert"></p>
+    <button class="btn" data-a="create">Открыть стол</button><button class="btn alt" data-a="close">Отмена</button></div>`;
+  }else if(o.type==="pick"){
+    const t=curTable(); if(!t){hide();return;}
+    h=`<div class="sheet tall" role="dialog" aria-label="Выбор блюда"><div class="row"><h2>Стол ${num(t.num)}</h2><button class="link" data-a="close">Закрыть</button></div>
+    <div class="pickers"><label class="field">Гость №<input class="input" id="guest" type="number" inputmode="numeric" min="1" max="99" value="${esc(o.guest)}"></label>${sel("course","Курс подачи",o.course)}</div>
+    <input class="input" id="dq" type="search" placeholder="Найти по названию" aria-label="Найти блюдо" value="${esc(o.q)}">
+    <div class="scroll" id="dishes">${pickBody()}</div>
+    <button class="btn" data-a="close" id="done">Готово, в заказе ${money(totalOf(t))}</button></div>`;
+  }else if(o.type==="guest"){
+    h=`<div class="sheet" role="dialog" aria-label="Гость"><div class="row"><h2>Гость</h2><button class="link" data-a="close">Закрыть</button></div>
+    <label class="field">Номер гостя<input class="input huge" id="gnum" type="number" inputmode="numeric" min="1" max="99" value="${esc(o.n)}" placeholder="№"></label>
+    <div id="gbill" style="display:flex;flex-direction:column;gap:12px">${guestBill()}</div></div>`;
+  }else if(o.type==="move"){
+    h=`<div class="sheet" role="dialog" aria-label="Перенести блюдо"><h2>${esc(o.name)}</h2>
+    <div class="pickers"><label class="field">Гость №<input class="input" id="mguest" type="number" inputmode="numeric" min="1" max="99" value="${o.guest}"></label>${sel("mcourse","Курс подачи",o.course)}</div>
+    ${o.qty>1?`<label class="field">Сколько порций перенести (всего ${o.qty})<input class="input" id="mqty" type="number" inputmode="numeric" min="1" max="${o.qty}" value="${o.qty}"></label>`:""}
+    <button class="btn" data-a="movesave">Сохранить</button><button class="btn alt" data-a="close">Отмена</button></div>`;
+  }else if(o.type==="tip"){
+    h=`<div class="sheet" role="dialog" aria-label="Чаевые"><p class="note">Стол ${o.num}${o.guest?", гость "+o.guest:""}, расчёт ${money(o.total)}</p><h2>${o.guest?"Гость оставил чай?":"Столик оставил чай?"}</h2>
+    ${o.yes?`<label class="field">Сколько, ₽<input class="input" id="tip" type="number" inputmode="numeric" min="1" step="1" placeholder="Сумма чаевых"></label>
+    <div class="chips">${[100,200,300,500,1000].map(v=>`<button data-a="quick" data-v="${v}">${v} ₽</button>`).join("")}</div>
+    <button class="btn" data-a="tipsave">Сохранить и ${o.guest?"закрыть счёт гостя":"закрыть стол"}</button><button class="btn alt" data-a="tipback">Назад</button>`
+    :`<div class="two"><button class="btn" data-a="yes">Да</button><button class="btn alt" data-a="no">Нет</button></div><button class="link" data-a="close">Расчёта ещё не было, вернуться к столу</button>`}</div>`;
+  }else if(o.type==="custom"){
+    h=`<div class="sheet" role="dialog" aria-label="Своя позиция"><h2>Своя позиция</h2>
+    <label class="field">Название<input class="input" id="cname" maxlength="80"></label>
+    <label class="field">Цена, ₽<input class="input" id="cprice" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label class="field">Группа<select class="input" id="ccat">${menu().cats.map(c=>`<option ${c===ui.mcat?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <button class="btn" data-a="customsave">Добавить в меню</button><button class="btn alt" data-a="close">Отмена</button></div>`;
+  }
+  $("over").innerHTML=`<div class="back" data-back="1">${h}</div>`;
+  if(o.type==="tip"&&o.yes) $("tip").focus();
+  if(o.type==="new") $("tnum").focus();
+  if(o.type==="guest"&&!o.n) $("gnum").focus();
+}
+let tt; function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500);}
+
+/* ---------- Действия ---------- */
+function editTable(fn){
+  const t=curTable(); if(!t) return;
+  const c=clone(t); fn(c); saveTable(c);
+}
+function openPick(guest){
+  const t=curTable(); if(!t) return;
+  show({type:"pick",cat:"",q:"",course:1,guest:String(guest||1),sel:null,v:null,ch:[]});
+}
+function settle(guest){
+  const t=curTable(); if(!t) return;
+  const l=itemsOf(t).filter(i=>!guest||num(i.guest)===guest); if(!l.length) return;
+  show({type:"tip",id:t.id,num:num(t.num),guest,ids:l.map(i=>i.id),total:sumOf(l),yes:false});
+}
+/* Закрывает весь стол или счёт одного гостя */
+async function finish(tip){
+  const o=over; if(!o||o.type!=="tip") return;
+  const t=curTable(); hide(); if(!t||t.id!==o.id) return;
+  const paid=itemsOf(t).filter(i=>o.ids.includes(i.id)); if(!paid.length){render();return;}
+  const full=paid.length===itemsOf(t).length;
+  const id="c"+num(t.openedAt)+"-"+num(t.num)+(o.guest?"-g"+o.guest+"-"+paid.map(i=>i.id).sort()[0]:"");
+  const check={num:num(t.num),guests:num(t.guests),items:paid,total:sumOf(paid),tip,openedAt:num(t.openedAt),closedAt:Date.now()};
+  if(o.guest) check.guest=o.guest;
+  if(full){closing.add(t.id);ui.page="orders";}
+  const ok=await write("checks",id,check);
+  if(!ok){closing.delete(t.id);render();return;}
+  const done=(o.guest&&!full?`Гость ${o.guest} рассчитан`:`Стол ${num(t.num)} закрыт`)+(tip?`, чай ${money(tip)}`:"");
+  let saving;
+  if(full){saving=write("tables",t.id,null);closing.delete(t.id);}
+  else {
+    const cur=myTables().find(x=>x.id===t.id);
+    if(cur) saving=itemsOf(cur).length?saveTable(cur):write("tables",t.id,null);
+  }
+  render(); toast(done); await saving;
+}
+const actions={
+  drawer:()=>show({type:"drawer"}),
+  close:()=>{hide();render();},
+  go:v=>{ui.page=v;ui.ask=null;ui.q="";ui.sq="";hide();render();scrollTo(0,0);},
+  refresh:()=>{ if(mode==="local") startLocal(); else render(); toast("Список обновлён"); },
+  period:v=>{ui.period=v;ui.ask=null;render();},
+  view:v=>{ui.view=v;render();},
+  new:()=>show({type:"new"}),
+  create:()=>{
+    const n=whole($("tnum").value,999), g=whole($("tg").value,99), err=m=>{$("nerr").textContent=m;};
+    if(!n) return err("Впишите номер стола от 1 до 999.");
+    const id="t"+n, busy=openTables().find(t=>t.id===id);
+    if(busy){
+      if(isMine(busy)){ui.page="table";ui.table=id;hide();render();toast(`Стол ${n} уже открыт, показываю его`);return;}
+      return err(`Стол ${n} уже открыт другим официантом${busy.waiter?" ("+busy.waiter+")":""}.`);
+    }
+    if(!g) return err("Впишите количество гостей от 1 до 99.");
+    const t={num:n,guests:g,owner:me,waiter:(view("profile")||{}).name||"",openedAt:Date.now(),status:"work",items:[]};
+    closing.delete(id); ui.page="table"; ui.table=id; ui.view="all"; hide(); write("tables",id,t); scrollTo(0,0);
+  },
+  open:(v,el)=>{ui.page="table";ui.table=el.dataset.id;ui.view="all";ui.ask=null;render();scrollTo(0,0);},
+  qty:(v,el)=>{
+    const t=curTable(), l=itemsOf(t).find(x=>x.id===el.dataset.id); if(!l) return;
+    if(+v>0){const off=stops().line(l);if(off){toast("Нельзя добавить, "+off);return;}}
+    editTable(t=>{const i=t.items.find(x=>x.id===l.id);i.qty=num(i.qty)+ +v;t.items=t.items.filter(x=>x.qty>0);t.status="work";});
+  },
+  move:(v,el)=>{const l=itemsOf(curTable()).find(x=>x.id===el.dataset.id);if(l)show({type:"move",line:l.id,name:l.name,guest:num(l.guest),course:num(l.course),qty:num(l.qty)});},
+  movesave:()=>{
+    const o=over, g=whole($("mguest").value,99), course=+$("mcourse").value, n=$("mqty")?whole($("mqty").value,o.qty):o.qty;
+    if(!g){toast("Впишите номер гостя от 1 до 99");return;}
+    if(!n){toast(`Порций можно перенести от 1 до ${o.qty}`);return;}
+    hide();
+    editTable(t=>{
+      const i=t.items.find(x=>x.id===o.line); if(!i||(g===num(i.guest)&&course===num(i.course))) return;
+      const k=Math.min(n,num(i.qty));
+      const same=t.items.find(x=>x!==i&&x.name===i.name&&x.price===i.price&&num(x.guest)===g&&num(x.course)===course);
+      if(same) same.qty=num(same.qty)+k;
+      else t.items.push(Object.assign(clone(i),{id:uidGen(),guest:g,course,qty:k}));
+      i.qty=num(i.qty)-k; t.items=t.items.filter(x=>x.qty>0);
+      t.guests=Math.max(num(t.guests),g); t.status="work";
+    });
+    render();
+  },
+  pick:()=>openPick(1),
+  pickg:v=>openPick(+v),
+  guest:()=>show({type:"guest",n:""}),
+  cat:v=>{over.cat=v;over.q="";over.sel=null;$("dq").value="";$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;},
+  jump:v=>{const h=$("dishes").querySelectorAll("h3")[+v];if(h)$("dishes").scrollTop=h.offsetTop-8;},
+  dish:v=>{
+    const it=menu().byId.get(v); if(!it) return;
+    if(simple(it)){over.sel=null;addDish(it,0,[]);redrawDishes();return;}
+    if(over.sel===v){over.sel=null;redrawDishes();return;}
+    const S=stops(), free=it.v.map((x,k)=>k).filter(k=>!S.variantOff(it.v[k]).length);
+    over.sel=v;
+    /* Обычную порцию подставляем сами, объём и выбор отмечает официант */
+    over.v=free.length===1?free[0]:(it.v[0].l===""&&free.includes(0)?0:null);
+    over.ch=(it.ch||[]).map(g=>{const ok=g.o.map((o,k)=>k).filter(k=>!(g.o[k][1]&&S.st(g.o[k][1]).blocked));return ok.length===1?ok[0]:null;});
+    redrawDishes();
+    /* Кнопка «Добавить» не должна прятаться под нижним краем списка */
+    const box=$("dishes"), o=box.querySelector(".opts");
+    if(o){const over=o.offsetTop+o.offsetHeight-box.scrollTop-box.clientHeight;if(over>0)box.scrollTop+=Math.min(over,o.offsetTop-box.scrollTop-60);}
+  },
+  var:v=>{over.v=+v;redrawDishes();},
+  ch:v=>{const [g,k]=v.split(":").map(Number);over.ch[g]=k;redrawDishes();},
+  addsel:()=>{const it=menu().byId.get(over.sel);if(it&&addDish(it,over.v,over.ch)){over.sel=null;}redrawDishes();},
+  pre:()=>editTable(t=>t.status=t.status==="pre"?"work":"pre"),
+  settle:()=>settle(0),
+  settleg:v=>settle(+v),
+  yes:()=>{over.yes=true;drawOver();},
+  no:()=>finish(0),
+  tipback:()=>{over.yes=false;drawOver();},
+  quick:v=>{$("tip").value=v;},
+  tipsave:()=>{const v=Math.round(+$("tip").value);if(!(v>0&&v<=1000000)){toast("Введите сумму чаевых больше нуля");$("tip").focus();return;}finish(v);},
+  drop:()=>{if(ui.ask!=="drop"){ui.ask="drop";render();return;}ui.ask=null;const id=ui.table;ui.page="orders";write("tables",id,null);},
+  delcheck:(v,el)=>{const id=el.dataset.id;if(ui.ask!==id){ui.ask=id;render();return;}ui.ask=null;write("checks",id,null);},
+  mcat:v=>{ui.mcat=v;ui.q="";render();},
+  stab:v=>{ui.stab=v;ui.sq="";render();},
+  scat:v=>{ui.scat=v;ui.sq="";render();},
+  stop:v=>{
+    const was=stopSummary(), on=!was.S.st(v).direct;
+    const saved=write("stop",v,on?{at:Date.now(),by:(view("profile")||{}).name||""}:null);
+    const now=stopSummary(), before=new Set(was.closed.map(i=>i.id)), after=new Set(now.closed.map(i=>i.id));
+    const closed=[...after].filter(id=>id!==v&&!before.has(id)).length, opened=[...before].filter(id=>id!==v&&!after.has(id)).length;
+    toast(on?`${nameOf(v)}: на стопе`+(closed?`. Вместе с этим закрылось: ${closed}`:"")
+      :now.S.st(v).blocked?`${nameOf(v)}: стоп снят, но позиция ещё закрыта`:`${nameOf(v)}: снова в продаже`+(opened?`. Вместе с этим открылось: ${opened}`:""));
+    return saved;
+  },
+  custom:()=>show({type:"custom"}),
+  customsave:()=>{
+    const name=$("cname").value.trim(), raw=$("cprice").value, price=Math.round(+raw), cat=$("ccat").value;
+    if(!name||raw===""||!(price>=0)){toast("Заполните название и цену");return;}
+    if(menu().items.some(m=>low(m.name)===low(name))){toast("Такая позиция уже есть. Измените её цену в списке.");return;}
+    const m=clone(view("menu2")||{}); m.custom=(m.custom||[]).concat({id:"u"+uidGen(),name,price,cat}); hide(); write("menu2",null,m); toast("Позиция добавлена");
+  }
+};
+document.addEventListener("click",e=>{
+  if(mode==="loading"||(mode==="db"&&!isReady())) return;
+  if(e.target.dataset&&e.target.dataset.back){hide();render();return;}
+  const el=e.target.closest("[data-a]"); if(!el||el.disabled) return;
+  const f=document.activeElement; if(f&&f.tagName==="INPUT"&&$("main").contains(f)) f.blur();   // на iPhone поле само не теряет фокус
+  if(!["drop","delcheck"].includes(el.dataset.a)) ui.ask=null;
+  holdUntil=0;
+  actions[el.dataset.a](el.dataset.v,el);
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="dq"){over.q=t.value;over.sel=null;$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;}
+  if(t.id==="guest"){over.guest=t.value;const b=$("dishes").querySelector('[data-a="addsel"]:not([disabled])');if(b)b.textContent="Добавить гостю "+(whole(t.value,99)||"?");}
+  if(t.id==="gnum"){over.n=t.value;$("gbill").innerHTML=guestBill();}
+  if(t.id==="mq"){ui.q=t.value;$("mlist").innerHTML=menuRows();$("main").querySelectorAll('[data-a="mcat"]').forEach(b=>b.setAttribute("aria-pressed",!ui.q&&b.dataset.v===ui.mcat));}
+  if(t.id==="sq"){ui.sq=t.value;$("sbody").innerHTML=stopBody();$("main").querySelectorAll('[data-a="scat"]').forEach(b=>b.setAttribute("aria-pressed",!ui.sq&&b.dataset.v===ui.scat));}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="course") over.course=+t.value;
+  if(t.id==="name"||t.id==="tguests"||t.dataset.price!==undefined) holdUntil=Date.now()+350;
+  if(t.id==="name") write("profile",null,{name:t.value.trim()});
+  if(t.id==="tguests"){
+    const tb=curTable(); if(!tb) return;
+    const g=whole(t.value,99), min=Math.max(0,...guestsUsed(tb));
+    if(!g){t.value=num(tb.guests);toast("Впишите количество гостей от 1 до 99");return;}
+    if(g<min){t.value=num(tb.guests);toast(`У гостя ${min} есть блюда. Сначала перенесите их другому гостю.`);return;}
+    editTable(x=>x.guests=g);
+  }
+  if(t.dataset.price!==undefined){
+    const v=Math.round(+t.value);
+    if(t.value===""||!(v>=0)){toast("Цена должна быть числом от нуля");return;}
+    const m=clone(view("menu2")||{}); m.prices=Object.assign({},m.prices,{[t.dataset.price]:v}); write("menu2",null,m); toast("Цена сохранена");
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&over){hide();render();}
+  if(e.key==="Enter"&&over&&over.type==="new"&&e.target.tagName==="INPUT"){e.preventDefault();actions.create();}
+});
+start();
+})();
+</script>
+
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</body>
+</html>
