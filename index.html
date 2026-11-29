@@ -130,6 +130,24 @@ h3{font:600 13px var(--display);margin:12px 0 0;color:var(--muted);text-transfor
 .drawer .brand{flex:none;color:var(--ember);padding:0 12px 14px}
 .drawer .badge{background:var(--ember);color:#1d1715}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--coal);color:var(--on-coal);padding:10px 16px;border-radius:12px;z-index:30;width:max-content;max-width:90%;text-align:center;border:1px solid var(--ember);pointer-events:none}
+.cats button.folder{background:var(--coal);color:var(--on-coal);border:2px solid var(--ember)}
+.cats button.folder small{color:inherit;opacity:.8}
+.cats button.combo{border:2px solid var(--fire)}
+.cats button em{display:block;font:700 15px var(--body);font-style:normal;color:var(--fire);margin-top:6px}
+.parts{display:flex;flex-direction:column;font-size:12px;color:var(--muted);margin-top:2px}
+.serve{display:inline-block;margin-top:6px;border-radius:20px;padding:6px 12px;font-weight:700;font-size:12px;border:2px solid var(--ember)}
+.serve.now{background:var(--ember);color:#1d1715}
+.slot{border:1px solid var(--line);border-radius:12px;padding:0 10px;margin:0 2px 10px}
+.slot.done{border:2px solid var(--ember)}
+.slothead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 0;font-weight:700}
+.slothead>span{min-width:0;overflow-wrap:anywhere}
+.slothead small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.slot>.pad{display:flex;flex-direction:column;gap:6px;padding-bottom:12px}
+.slot h3{margin:6px 0 0}
+.dish[aria-pressed="true"]{background:var(--seg);padding-inline:8px;border-radius:8px}
+.build{display:flex;flex-direction:column;gap:10px;padding:0 2px 8px}
+.build .slot{margin:0}
+.toast.top{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}
 </style>
 
 </head>
@@ -154,6 +172,10 @@ h3{font:600 13px var(--display);margin:12px 0 0;color:var(--muted);text-transfor
                         а пока на стопе только часть, официант видит предупреждение.
      ch:   выбор [{t, o:[[подпись, id]]}]  вариант с id на стопе выбрать нельзя
      info: состав из меню
+     serve: спросить «сразу» или «позже»
+     combo: части комбо [{t, ids}], drink: чай в подарок
+     multi: {n, ids} выбрать n вкусов
+     base: заготовка, видна во вкладке «Алкоголь» стоп-листа
      ask:  что в меню не напечатано и требует проверки */
 const SHK = (function(){
 const out = [], extra = [];
@@ -233,8 +255,10 @@ I("sl_duck", "Салат с уткой", 399);
 C("Супы");
 I("sp_barin", "Суп «Сам себе барин»", 259, {info: "Добавки в суп: лапша, куриное филе, томаты, яйцо, сухари"});
 many([["sp_cheese", "Сырный крем-суп"], ["sp_duck", "Лёгкий суп с уткой"],
-  ["sp_borsch", "Борщ по-сибирски"], ["sp_solyanka", "Солянка"], ["sp_tom", "Тайский суп Том-Ям"]], 259);
-I("sp_tomsh", "Том-Ям с креветками", 379);
+  ["sp_borsch", "Борщ по-сибирски"], ["sp_solyanka", "Солянка"]], 259);
+const SPICE = {ch: [{t: "Острота", o: [["острый"], ["не острый"]]}]};
+I("sp_tom", "Тайский суп Том-Ям", 259, SPICE);
+I("sp_tomsh", "Том-Ям с креветками", 379, SPICE);
 
 C("Горячее");
 many([["ht_potato", "Картофель печёный с грудинкой"], ["ht_dranik", "Драник Богатырский"], ["ht_cheeks", "Щёчки свиные"],
@@ -508,7 +532,155 @@ I("wn_abrau_rose", "Абрау Резерв брют розе", bottle(1599));
 I("wn_mel_semi", "Меланжери полусладкое белое", bottle(1289));
 I("wn_mel_brut", "Меланжери брют белое", bottle(1289));
 
-return {items: out, extra};
+/* Кофе, чай и десерты: официант отмечает «сразу» или «позже» */
+out.forEach(i => { if (i.cat === "Десерты" || (i.cat === "Чай и кофе" && i.sub !== "Добавки")) i.serve = true; });
+
+const opt = (t, list) => ({t, o: list.map(x => Array.isArray(x) ? x : [x])});
+/* Позиция отдельного меню: к названию добавляется пометка, в комбо показывается short */
+const tagged = tag => (id, name, price, o) => I(id, name + " " + tag, price, Object.assign({short: name}, o || {}));
+
+/* ================= Бизнес-ланч (группы как в кипере) ================= */
+const BL = tagged("БЛ");
+const blIds = subs => out.filter(i => i.cat === "Бизнес-ланч" && subs.includes(i.sub)).map(i => i.id);
+C("Бизнес-ланч");
+S("Салаты БЛ");
+[["bl_coleslaw", "Коул-слоу с ананасом", "120 г"], ["bl_funchoza", "Фунчоза с курочкой", "120 г"],
+ ["bl_berry", "Курочка ягодка", "100 г"], ["bl_hawsalad", "Салат Гавайский", "120 г"],
+ ["bl_goncho", "Гончо", "110 г"], ["bl_caesar", "Цезарь с курицей", "120 г"],
+ ["bl_hawchick", "Курочка на Гавайях", "105 г"], ["bl_nest", "Гнездо дятла", "100 г"]]
+  .forEach(([id, n, w]) => BL(id, n, 170, {info: w}));
+S("Супы БЛ");
+[["bl_barski", "Суп по-барски", "290/15 г"], ["bl_solyanka", "Солянка", "250 г"],
+ ["bl_borsch", "Борщ", "250 г"], ["bl_cheesesoup", "Сырный крем-суп", "250 г"]]
+  .forEach(([id, n, w]) => BL(id, n, 180, {info: w}));
+S("Блюда гриль БЛ");
+BL("bl_steak", "Стейк рубленый с глазуньей", 270, {info: "80/40/90/30/30 г", ch: [opt("Стейк", ["мясной с сыром", "куриный"]), GARNISH]});
+BL("bl_chicken", "Цыплёнок-гриль", 270, {info: "с гарниром на выбор", ch: [GARNISH]});
+BL("bl_mix", "Микс куриный или свиной", 270, {info: "195/30/30 г, с картофелем", ch: [opt("Мясо", ["куриный", "свиной"])]});
+S("Горячие блюда БЛ");
+BL("bl_dranik", "Драник с дымком", 270, {info: "305 г"});
+BL("bl_east", "Восточная курочка", 270, {info: "90/90 г, с рисом"});
+BL("bl_pasta", "Паста с курицей и грибами", 270, {info: "150 г", ch: [opt("Соус", ["шпинатный", "сливочно-томатный", "сливочный"])]});
+BL("bl_bolognese", "Болоньезе по-нашему", 270, {info: "200 г", ch: [opt("Основа", ["паста", "гречка"])]});
+BL("bl_cheeks", "Щёчки свиные", 270, {info: "100/90 г, с картофельным пюре"});
+BL("bl_bifsteak", "Бифштекс куриный на пару", 270, {info: "80/80/60/40 г"});
+BL("bl_french", "Картофель по-французски", 270, {info: "200 г"});
+S("Шашлыки БЛ");
+BL("bl_shashlik", "Шашлык", 270, {info: "100/90/30/30 г", ch: [opt("Мясо", ["свинина", "курица"]), GARNISH]});
+BL("bl_shcabbage", "Шашлык куриный с капусточкой", 270, {info: "100/90/30/30 г", ch: [GARNISH]});
+S("Напитки БЛ");
+BL("bl_tea", "Чай с лимоном", 40, {serve: true, info: "к комбо в подарок", ch: [opt("Вкус чая",
+  ["чёрный с бергамотом", "зелёный китайский", "крымский", "фруктовый", "чёрный индийский", "чёрный с чабрецом"])]});
+BL("bl_mors_cran", "Морс клюква", 70);
+BL("bl_mors_cur", "Морс чёрная смородина", 70);
+BL("bl_mors_buck", "Морс облепиха", 70);
+BL("bl_teapot", "Чай в чайнике 600 мл", 70, {serve: true, ch: [opt("Чай", ["зелёный", "чёрный"])]});
+BL("bl_americano", "Американо 150 мл", 120, {serve: true});
+BL("bl_cappuccino", "Капучино 150 мл", 140, {serve: true});
+BL("bl_wine_red", "Вино домашнее красное 100 мл", 90, {need: ["wn_home_red"]});
+BL("bl_wine_white", "Вино домашнее белое 100 мл", 90, {need: ["wn_home_white"]});
+BL("bl_cola", "Добрый Кола 250 мл", 190, {ch: [opt("Вид", ["обычная", "без сахара"])]});
+S("Десерты БЛ");
+BL("bl_pancakes", "Блины с творогом", 120, {serve: true, info: "110/30 г"});
+BL("bl_praline", "Горячий кекс «Пралине»", 100, {serve: true, info: "80 г"});
+BL("bl_childhood", "Торт «Вкус детства»", 100, {serve: true, info: "60 г"});
+BL("bl_velvet", "Вельвет", 100, {serve: true, info: "60 г"});
+S("Сухарики БЛ");
+BL("bl_rusks", "Сухарики", 15, {ask: "rusks"});
+/* Комбо: в каждой части выбирается одно блюдо из соответствующих групп */
+S("");
+const SALAD = {t: "Салат", ids: blIds(["Салаты БЛ"])};
+const SOUP = {t: "Суп", ids: blIds(["Супы БЛ"])};
+const HOT = {t: "Горячее", ids: blIds(["Блюда гриль БЛ", "Горячие блюда БЛ", "Шашлыки БЛ"])};
+const combo = (id, name, price, info, slots) => I(id, name, price, {info, combo: slots, drink: "bl_tea"});
+combo("bl_c_full", "Комбо ланч Оранжевый ФИКС", 490, "салат + суп + горячее", [SALAD, SOUP, HOT]);
+combo("bl_c_salad", "Комбо ланч Оранжевый ФИКС САЛАТ", 390, "салат + горячее", [SALAD, HOT]);
+combo("bl_c_soup", "Комбо ланч Оранжевый ФИКС СУП", 390, "суп + горячее", [SOUP, HOT]);
+combo("bl_c_soupsalad", "Комбо ланч Оранжевый ФИКС СУП САЛАТ", 299, "суп + салат", [SOUP, SALAD]);
+
+/* ================= Алко Саммит: наливки на водке «Пять Озёр» ================= */
+C("Алкосаммит");
+const STRENGTH = opt("Крепость", ["13% средняя", "20% крепкая"]);
+const flavors = [];
+[["Ягодные", [["currant", "смородина"], ["cranberry", "клюква"], ["strawberry", "клубника"], ["cherry", "вишня"], ["blackberry", "ежевика"], ["aronia", "черноплодка"], ["raspberry", "малина"], ["buckthorn", "облепиха"]]],
+ ["Фруктовые", [["lemon", "лимон"], ["orange", "апельсин"], ["mandarin", "мандарин"], ["passion", "маракуйя"], ["pineapple", "ананас"], ["apple", "яблоко"], ["pear", "груша"]]],
+ ["Вкусовые", [["horseradish", "хреновуха"], ["celery", "сельдерей"], ["ginger", "мёд-имбирь"]]],
+ ["Миксы", [["mixberry", "ягодный микс", "вишня, малина, смородина"], ["mixcitrus", "цитрусовый микс", "лимон, мандарин"]]]]
+  .forEach(([group, list]) => { S(group); list.forEach(([key, taste, mix]) => {
+    flavors.push("nv_" + key);
+    I("nv_" + key, "Наливка " + taste + " Саммит", 290, {short: taste, base: true, need: ["v_5oz"], ch: [STRENGTH],
+      info: (mix ? mix + ". " : "") + "3 шота, 120 мл"});
+  }); });
+S("");
+I("nv_meter", "Метр наливок Саммит", 1160, {need: ["v_5oz"], ch: [STRENGTH], multi: {t: "Вкусы", n: 5, ids: flavors},
+  info: "15 шотов, 600 мл: 5 вкусов по 3 шота"});
+
+/* ================= Студенческое меню: цены уже со скидкой ================= */
+const ST = tagged("СТУД");
+C("Студенческое меню");
+S("Коктейли");
+const nvOpt = (t, list) => opt(t, list.map(([label, key]) => [label, "nv_" + key]));
+ST("su_tonic", "Фирменный тоник 160 мл", 160, {need: ["v_5oz"], info: "водка «Пять Озёр», тоник, вода, сахар, основа на выбор, лёд",
+  ch: [nvOpt("Основа", [["клубника", "strawberry"], ["лимон", "lemon"], ["вишня", "cherry"], ["клюква", "cranberry"]])]});
+S("Алкоголь");
+ST("su_set", "Сет фирменных наливок 3 шота", 160, {need: ["v_5oz"], info: "120 мл",
+  ch: [nvOpt("Вкус", [["клубничная", "strawberry"], ["лимонная", "lemon"], ["вишня", "cherry"], ["клюква", "cranberry"], ["хреновуха", "horseradish"]]), STRENGTH]});
+ST("su_meter", "Метр наливок 15 шотов", 400, {need: ["v_5oz", "nv_strawberry", "nv_lemon", "nv_cherry", "nv_currant", "nv_cranberry"],
+  info: "600 мл, 20%: клубника, лимон, вишня, смородина, клюква"});
+ST("su_vodka", "Водка Пять Озёр 50 мл", 160, {need: ["v_5oz"]});
+const half = [["500 мл", 152], ["3,5 л", 1000]];
+ST("su_beer_unf", "Пиво нефильтрованное", half, {need: ["bd_unf"], info: "разливное, в ассортименте"});
+ST("su_beer_light", "Пиво светлое", half, {need: ["bd_light"], info: "разливное, в ассортименте"});
+S("Безалкогольные");
+[["su_sunset", "Sunset", "200 мл"], ["su_aquarium", "Аквариум", "295 мл"], ["su_alesha", "Алёша 6 шотов б/а", "220 мл"],
+ ["su_thirst", "Жажда", "200 мл"], ["su_majorca", "Майорка", "170 мл"], ["su_mojito", "Мохито", "345 мл"],
+ ["su_taiga", "Таёжный Мохито", "345 мл"], ["su_banana", "Банановый квиз", "250 мл"]]
+  .forEach(([id, n, w]) => ST(id, n, 120, {info: w}));
+ST("su_mors", "Морс 250 мл", 120, {ch: [opt("Вкус", ["чёрная смородина", "клюква"])]});
+S("Чай");
+const teas = list => ({serve: true, ch: [opt("Вкус чая", list)]});
+const leaf = [["Сенча", "te_sencha"], ["Молочный Улун", "te_oolong"], ["Да Хун Пао", "te_dahong"]];
+ST("su_te_green", "Чай зелёный", 120, teas(leaf));
+ST("su_te_greenar", "Чай зелёный ароматизированный", 120, teas([["свежая мята", "te_mint"], ["зелёный жасмин", "te_jasmine"], ["японская липа", "te_linden"], ["с грецким орехом", "te_walnut"]]));
+ST("su_te_black", "Чай чёрный", 120, teas(leaf));
+ST("su_te_blackar", "Чай чёрный ароматизированный", 120, teas([["тропический", "te_tropic"], ["Эрл Грей", "te_earl"], ["с чабрецом", "te_thyme"], ["Наглый Фрукт", "te_fruit"]]));
+S("Графины");
+[["su_jug_straw", "Клубника-Тоник"], ["su_jug_cherry", "Вишня-Тоник"], ["su_jug_cran", "Клюква-Тоник"], ["su_jug_lemon", "Лимончелло-Тоник"], ["su_jug_cur", "Смородина-Тоник"]]
+  .forEach(([id, n]) => ST(id, n + " 1 л", 320));
+ST("su_jug_mors", "Морс 1 л", 320, {ch: [opt("Вкус", ["чёрная смородина", "клюква"])]});
+ST("su_jug_compote", "Компот из кураги 1 л", 320);
+S("Супы");
+ST("su_borsch", "Борщ", 120, {info: "250 г"});
+ST("su_solyanka", "Солянка", 120, {info: "250 г"});
+S("Салаты");
+ST("su_goncho", "Гончо", 120, {info: "110 г"});
+ST("su_nest", "Гнездо дятла", 120, {info: "100 г"});
+ST("su_caesar", "Цезарь", 120, {info: "120 г"});
+S("Горячие блюда");
+ST("su_buckwheat", "Гречка с цыплёнком по-купечески", 200, {info: "210 г"});
+ST("su_liver", "Печень куриная да картофель", 200, {info: "240 г"});
+ST("su_pasta", "Паста с курицей и грибами", 200, {info: "150 г", ch: [opt("Соус", ["шпинатный", "сливочно-томатный", "сливочный"])]});
+ST("su_carbonara", "Паста Карбонара", 200, {info: "150 г"});
+ST("su_french", "Картофель по-французски", 200, {info: "200 г"});
+ST("su_quesm", "Кесадия мясная", 200, {info: "110 г"});
+ST("su_quesc", "Кесадия куриная", 200, {info: "95 г"});
+ST("su_maccheese", "Мак Чиз", 200, {info: "230 г"});
+S("Закуски к пиву");
+ST("su_toast", "Гренки чесночные", 120, {info: "90/50 г"});
+ST("su_toastch", "Гренки чесночные с сыром", 120, {info: "100/50 г"});
+ST("su_toasts", "Гренки в соусе", 120, {info: "115/50 г", ch: [opt("Соус", ["BBQ", "медово-горчичный"])]});
+ST("su_chips", "Чипсы Шашлыкоff", 120, {info: "50/50 г", ch: [opt("Вкус", ["классические", "острые", "сырные"])]});
+
+/* Папки: показываются первыми, внутри свои подпапки в этом порядке */
+const folders = {
+  "Бизнес-ланч": {note: "Пн–чт до 18:00, пт до 16:00. К любому комбо чай с лимоном в подарок.",
+    subs: ["Блюда гриль БЛ", "Горячие блюда БЛ", "Десерты БЛ", "Напитки БЛ", "Салаты БЛ", "Супы БЛ", "Шашлыки БЛ", "Сухарики БЛ"]},
+  "Алкосаммит": {note: "3 шота одного вкуса за 290 ₽ или метр: 5 вкусов по 3 шота.", subs: ["Ягодные", "Фруктовые", "Вкусовые", "Миксы"]},
+  "Студенческое меню": {note: "Цены уже со скидкой 20%, гостям до 23 лет. Алкоголь только с 18 лет.",
+    subs: ["Коктейли", "Алкоголь", "Безалкогольные", "Чай", "Графины", "Супы", "Салаты", "Горячие блюда", "Закуски к пиву"]}
+};
+
+return {items: out, extra, folders};
 })();
 
 </script>
@@ -622,10 +794,14 @@ function menu(){
   const prices=m.prices||{};
   const priced=it=>Object.assign({},it,{v:it.v.map((v,i)=>{const k=it.id+"|"+i;return Object.assign({},v,{p:k in prices?num(prices[k]):v.p});})});
   const items=SHK.items.map(priced);
-  for(const c of (Array.isArray(m.custom)?m.custom:[]))
-    items.push(priced({id:String(c.id),name:String(c.name),cat:String(c.cat),sub:OWN,v:[{l:"",p:num(c.price),need:[]}]}));
-  const all=items.concat(SHK.extra), byId=new Map(all.map(i=>[i.id,i])), cats=[...new Set(items.map(i=>i.cat))];
-  menuSrc=m; return menuCache={items,all,byId,cats};
+  for(const c of (Array.isArray(m.custom)?m.custom:[])){
+    const cat=String(c.cat);
+    items.push(priced({id:String(c.id),name:String(c.name),cat,sub:OWN,serve:cat==="Десерты"||cat==="Чай и кофе",v:[{l:"",p:num(c.price),need:[]}]}));
+  }
+  const folders=SHK.folders;
+  const all=items.concat(SHK.extra), byId=new Map(all.map(i=>[i.id,i]));
+  const cats=Object.keys(folders).concat([...new Set(items.map(i=>i.cat))].filter(c=>!folders[c]));
+  menuSrc=m; return menuCache={items,all,byId,cats,folders};
 }
 const nameOf=id=>{const i=menu().byId.get(id);return i?i.name:id;};
 const names=ids=>[...new Set(ids)].map(nameOf).join(", ");
@@ -647,9 +823,13 @@ function stopCalc(S){
     }
     for(const g of (it.ch||[])) if(g.o.every(([,d])=>d&&dead(d))) why.push(...g.o.map(o=>o[1]));
     if(it.v.length&&it.v.every(v=>v.need.some(dead))) it.v.forEach(v=>why.push(...v.need.filter(dead)));
-    res.why=[...new Set(why)]; res.blocked=res.direct||!!res.why.length;
+    for(const sl of (it.combo||[])) if(sl.ids.every(dead)) why.push(...sl.ids);
+    if(it.multi&&!why.length&&it.multi.ids.filter(d=>!dead(d)).length<it.multi.n) why.push(...it.multi.ids.filter(dead));
+    res.why=roots(why); res.blocked=res.direct||!!res.why.length;
     return res;
   }
+  /* Показываем первопричину: не «наливка», а водка, из-за которой она закрылась */
+  function roots(ids){return [...new Set(ids.flatMap(d=>{const s=st(d);return s.direct||!s.why.length?[d]:s.why;}))];}
   return {st,
     variantOff:v=>v.need.filter(d=>st(d).blocked),
     /* Причина, по которой строку заказа сейчас нельзя повторить */
@@ -658,7 +838,7 @@ function stopCalc(S){
       const s=st(it.id); if(s.direct) return "на стопе";
       const v=it.v[num(l.vi)]||{need:[]};
       const gone=s.why.concat(v.need,Array.isArray(l.deps)?l.deps:[]).filter(d=>st(d).blocked);
-      return gone.length?"на стопе: "+names(gone):"";
+      return gone.length?"на стопе: "+names(roots(gone)):"";
     }};
 }
 const stops=()=>stopCalc(view("stop"));
@@ -669,6 +849,7 @@ function dependents(id){
   for(const it of menu().items){
     if((it.need||[]).includes(id)) out.push({it,tail:""});
     else if(it.any&&it.any.ids.includes(id)) out.push({it,tail:" (марка не указана)"});
+    else if(it.multi&&it.multi.ids.includes(id)) out.push({it,tail:" (вкус на выбор)"});
     else {
       const v=it.v.find(v=>v.need.includes(id));
       if(v) out.push({it,tail:" (только «"+v.l+"»)"});
@@ -694,6 +875,10 @@ const isMine=t=>t.owner===me;
 const myTables=()=>openTables().filter(isMine);
 const curTable=()=>myTables().find(x=>x.id===ui.table);
 function saveTable(t){const v=clone(t);const id=v.id;delete v.id;return write("tables",id,v);}
+const sameLine=(a,b)=>a.name===b.name&&num(a.price)===num(b.price)&&(a.serve||"")===(b.serve||"")&&String(a.parts||"")===String(b.parts||"");
+const partsOf=i=>Array.isArray(i.parts)&&i.parts.length?`<span class="parts">${i.parts.map(p=>`<span>${esc(p)}</span>`).join("")}</span>`:"";
+const hasServe=i=>i.serve==="now"||i.serve==="later";
+const serveText=i=>(i.parts?"Чай ":"")+(i.serve==="now"?(i.parts?"сразу":"Сразу"):(i.parts?"позже":"Позже"));
 const guestsUsed=t=>[...new Set(itemsOf(t).map(i=>num(i.guest)))].sort((a,b)=>a-b);
 
 /* ---------- Экраны ---------- */
@@ -718,7 +903,7 @@ function card(t){
   const it=itemsOf(t), course=Math.max(1,...it.map(i=>num(i.course))), pre=t.status==="pre";
   return `<button class="card${pre?" pre":""}" data-a="open" data-id="${esc(t.id)}">
   <span class="chead"><span><b>Стол ${num(t.num)}</b><small>${pre?"Заказ в пречеке":"В работе"}</small></span><span class="r">Курс ${course}<br>${hhmm(t.openedAt)}</span></span>
-  <span class="clist${it.length>3?" long":""}">${it.length?it.map(i=>`<span class="cline"><b>${num(i.course)}к${num(i.guest)}п</b><span>${esc(i.name)}${num(i.qty)>1?" ×"+num(i.qty):""}</span></span>`).join(""):'<span class="note">Заказ пока пуст</span>'}</span>
+  <span class="clist${it.length>3?" long":""}">${it.length?it.map(i=>`<span class="cline"><b>${num(i.course)}к${num(i.guest)}п</b><span>${esc(i.name)}${num(i.qty)>1?" ×"+num(i.qty):""}${i.serve==="later"?(i.parts?" · чай позже":" · позже"):""}</span></span>`).join(""):'<span class="note">Заказ пока пуст</span>'}</span>
   <span class="cfoot"><span>👤 ${num(t.guests)}</span><span class="sum">${money(totalOf(t))}</span></span></button>`;
 }
 function pOrders(){
@@ -728,7 +913,7 @@ function pOrders(){
 }
 function lineRow(i,S,showGuest){
   const off=S.line(i);
-  return `<div class="row"><div><button class="tag" data-a="move" data-id="${esc(i.id)}" aria-label="Изменить гостя и курс">${showGuest?`${num(i.course)}к${num(i.guest)}п`:`${num(i.course)}к`}</button>${esc(i.name)}<div class="note">${money(i.price)} × ${num(i.qty)} = ${money(num(i.price)*num(i.qty))}</div>${off?`<span class="why">${esc(off)}</span>`:""}</div>
+  return `<div class="row"><div><button class="tag" data-a="move" data-id="${esc(i.id)}" aria-label="Изменить гостя и курс">${showGuest?`${num(i.course)}к${num(i.guest)}п`:`${num(i.course)}к`}</button>${esc(i.name)}${partsOf(i)}<div class="note">${money(i.price)} × ${num(i.qty)} = ${money(num(i.price)*num(i.qty))}</div>${off?`<span class="why">${esc(off)}</span>`:""}${hasServe(i)?`<button class="serve ${i.serve}" data-a="serve" data-id="${esc(i.id)}" aria-label="${esc(serveText(i))}. Нажмите, чтобы изменить">${i.serve==="now"?"⚡":"🕒"} ${serveText(i)}</button>`:""}</div>
   <div class="step"><button data-a="qty" data-id="${esc(i.id)}" data-v="-1" aria-label="Убрать порцию">−</button><span>${num(i.qty)}</span><button data-a="qty" data-id="${esc(i.id)}" data-v="1" aria-label="Добавить порцию" ${off?"disabled":""}>+</button></div></div>`;
 }
 function pTable(){
@@ -834,8 +1019,9 @@ function stopBody(){
   }
   const S=stops();
   let l;
-  if(ui.stab==="alco") l=M.all.filter(i=>ALCO.includes(i.cat)&&!i.need&&match(i))
-    .sort((a,b)=>ALCO.indexOf(a.cat)-ALCO.indexOf(b.cat));
+  const rank=i=>i.base?ALCO.length:ALCO.indexOf(i.cat);
+  if(ui.stab==="alco") l=M.all.filter(i=>(i.base||(ALCO.includes(i.cat)&&!i.need))&&match(i))
+    .sort((a,b)=>rank(a)-rank(b));
   else l=M.all.filter(i=>q?match(i):i.cat===ui.scat);
   return grouped(l,i=>stopRow(i,S),ui.stab==="alco"||!!q)||'<p class="note">Ничего не найдено.</p>';
 }
@@ -853,7 +1039,8 @@ function pStop(){
 
 /* ---------- Выбор блюда ---------- */
 function priceLabel(it){const p=it.v.map(v=>v.p);return p.map(x=>num(x).toLocaleString("ru-RU")).join(" / ")+" ₽";}
-const simple=it=>it.v.length===1&&!(it.ch&&it.ch.length);
+const builder=it=>!!(it.combo||it.multi);
+const simple=it=>it.v.length===1&&!(it.ch&&it.ch.length)&&!it.serve&&!builder(it);
 function dishRow(it,S,t){
   const o=over, s=S.st(it.id), n=itemsOf(t).filter(i=>i.key===it.id).reduce((a,i)=>a+num(i.qty),0);
   const text=`<span>${esc(it.name)}${s.blocked?' <span class="badge">СТОП</span>':""}${n?` <em>×${n}</em>`:""}${it.info?`<small>${esc(it.info)}</small>`:""}${s.blocked?`<small class="why">${esc(reason(s))}</small>`:""}${s.warn?`<small class="warn">${esc(s.warn)}</small>`:""}</span><b>${priceLabel(it)}</b>`;
@@ -865,8 +1052,14 @@ function optsBox(it,S){
   const o=over, off=d=>d&&S.st(d).blocked;
   const vars=it.v.length>1?`<div class="chips flow" role="group" aria-label="Порция">${it.v.map((v,k)=>`<button data-a="var" data-v="${k}" aria-pressed="${o.v===k}" ${S.variantOff(v).length?"disabled":""}>${esc(v.l||"обычная")}, ${money(v.p)}${S.variantOff(v).length?" (стоп)":""}</button>`).join("")}</div>`:"";
   const groups=(it.ch||[]).map((g,gi)=>`<div><div class="note">${esc(g.t)}</div><div class="chips flow" role="group" aria-label="${esc(g.t)}">${g.o.map(([label,d],k)=>`<button data-a="ch" data-v="${gi}:${k}" aria-pressed="${o.ch[gi]===k}" ${off(d)?"disabled":""}>${esc(label)}${off(d)?" (стоп)":""}</button>`).join("")}</div></div>`).join("");
-  const miss=missing(it,S);
-  return `<div class="opts">${vars}${groups}<button class="btn small" data-a="addsel" ${miss?"disabled":""}>${miss?"Выберите: "+esc(miss):"Добавить гостю "+esc(whole(o.guest,99)||"?")}</button></div>`;
+  return `<div class="opts">${vars}${groups}${addButtons("addsel",missing(it,S),it.serve?["⚡ Сразу","🕒 Позже"]:null)}</div>`;
+}
+const guestNo=()=>`<span class="gnum">${esc(whole(over.guest,99)||"?")}</span>`;
+/* Кнопка «Добавить», а для кофе, чая и десертов сразу две: «сразу» и «позже» */
+function addButtons(action,miss,serve){
+  if(miss) return `<button class="btn small" data-a="${action}" disabled>Выберите: ${esc(miss)}</button>`;
+  if(!serve) return `<button class="btn small" data-a="${action}">Добавить гостю ${guestNo()}</button>`;
+  return `<div class="note">Добавить гостю ${guestNo()}:</div><div class="two"><button class="btn small" data-a="${action}" data-v="now">${serve[0]}</button><button class="btn line small" data-a="${action}" data-v="later">${serve[1]}</button></div>`;
 }
 /* Что ещё не выбрано (или выбранное только что поставили на стоп) */
 function missing(it,S){
@@ -878,43 +1071,161 @@ function missing(it,S){
 function pickBody(){
   const o=over, M=menu(), S=stops(), t=curTable(), q=low(o.q.trim());
   const row=i=>dishRow(i,S,t);
+  if($("dq")) $("dq").hidden=!!o.build;   // при сборке поиск не нужен, а места на экране мало
+  if(o.build) return buildBody(S);
   if(q){
     const l=M.items.filter(i=>low(i.name).includes(q));
     return grouped(l.slice(0,60),row,true)+(l.length>60?'<p class="note">Показаны первые 60. Уточните название.</p>':"")||'<p class="note">Ничего не найдено. Свою позицию можно добавить в разделе «Меню и цены».</p>';
   }
-  if(!o.cat) return `<div class="cats">${M.cats.map(c=>{const l=M.items.filter(i=>i.cat===c),x=l.filter(i=>S.st(i.id).blocked).length;return `<button data-a="cat" data-v="${esc(c)}">${esc(c)}<small>${l.length} поз.${x?`, на стопе ${x}`:""}</small></button>`}).join("")}</div>`;
-  const l=M.items.filter(i=>i.cat===o.cat), subs=[...new Set(l.map(i=>i.sub).filter(Boolean))];
+  const count=l=>{const x=l.filter(i=>S.st(i.id).blocked).length;return `<small>${l.length} поз.${x?`, на стопе ${x}`:""}</small>`;};
+  if(!o.cat) return `<div class="cats">${M.cats.map(c=>`<button ${M.folders[c]?'class="folder" ':""}data-a="cat" data-v="${esc(c)}">${M.folders[c]?"📁 ":""}${esc(c)}${count(M.items.filter(i=>i.cat===c))}</button>`).join("")}</div>`;
+  const l=M.items.filter(i=>i.cat===o.cat), subs=[...new Set(l.map(i=>i.sub).filter(Boolean))], f=M.folders[o.cat];
+  if(f&&!o.sub){
+    const order=f.subs.filter(x=>subs.includes(x)).concat(subs.filter(x=>!f.subs.includes(x)));
+    /* Комбо и метр лежат прямо в папке, как кнопки в кипере */
+    const tile=i=>{const s=S.st(i.id);return `<button class="combo" data-a="dish" data-v="${esc(i.id)}" ${s.blocked?"disabled":""}>${esc(i.name)}${s.blocked?' <span class="badge">СТОП</span>':""}<small>${esc(s.blocked?reason(s):i.info||"")}</small><em>${priceLabel(i)}</em></button>`;};
+    return `<button class="link" data-a="cat" data-v="">← Все группы</button><h2>${esc(o.cat)}</h2><p class="note">${esc(f.note)}</p>
+    <div class="cats">${l.filter(i=>!i.sub).map(tile).join("")}${order.map(x=>`<button data-a="sub" data-v="${esc(x)}">${esc(x)}${count(l.filter(i=>i.sub===x))}</button>`).join("")}</div>`;
+  }
+  if(f) return `<button class="link" data-a="sub" data-v="">← ${esc(o.cat)}</button><h2>${esc(o.sub)}</h2>${l.filter(i=>i.sub===o.sub).map(row).join("")}`;
   return `<button class="link" data-a="cat" data-v="">← Все группы</button><h2>${esc(o.cat)}</h2>
   ${subs.length>1?`<div class="chips flow">${subs.map((s,i)=>`<button data-a="jump" data-v="${i}">${esc(s)}</button>`).join("")}</div>`:""}${grouped(l,row,false)}`;
+}
+
+/* ---------- Сборка комбо и метра наливок ---------- */
+const startChoices=(it,S)=>(it.ch||[]).map(g=>{const ok=g.o.map((o,k)=>k).filter(k=>!(g.o[k][1]&&S.st(g.o[k][1]).blocked));return ok.length===1?ok[0]:null;});
+const choiceOk=(g,k,S)=>{const c=g.o[k];return !!c&&!(c[1]&&S.st(c[1]).blocked);};
+function choiceChips(it,slot,picked,S){
+  return (it.ch||[]).map((g,gi)=>`<div><div class="note">${esc(g.t)}</div><div class="chips flow" role="group" aria-label="${esc(g.t)}">${g.o.map(([label,d],k)=>{const off=d&&S.st(d).blocked;return `<button data-a="bch" data-v="${slot}:${gi}:${k}" aria-pressed="${picked[gi]===k}" ${off?"disabled":""}>${esc(label)}${off?" (стоп)":""}</button>`;}).join("")}</div></div>`).join("");
+}
+function buildMissing(it,S){
+  const b=over.build, M=menu(), m=[];
+  if(it.combo){
+    it.combo.forEach((sl,i)=>{
+      const d=M.byId.get(b.picks[i]), t=sl.t.toLowerCase();
+      if(!d||S.st(d.id).blocked){m.push(t);return;}
+      (d.ch||[]).forEach((g,gi)=>{if(!choiceOk(g,(b.ch[i]||[])[gi],S))m.push(g.t.toLowerCase()+" ("+t+")");});
+    });
+    const tea=M.byId.get(it.drink);
+    if(b.drink===null||(b.drink>=0&&(S.st(tea.id).blocked||!choiceOk(tea.ch[0],b.drink,S)))) m.push("напиток");
+  }else{
+    (it.ch||[]).forEach((g,gi)=>{if(!choiceOk(g,(b.ch[0]||[])[gi],S))m.push(g.t.toLowerCase());});
+    const gone=b.flav.filter(d=>S.st(d).blocked);
+    if(gone.length) m.push("другой вкус вместо: "+gone.map(d=>M.byId.get(d).short).join(", "));
+    else if(b.flav.length<it.multi.n) m.push("ещё вкусов: "+(it.multi.n-b.flav.length));
+  }
+  return m.join(", ");
+}
+function buildBody(S){
+  const b=over.build, M=menu(), it=M.byId.get(b.id), s=S.st(it.id);
+  let h=`<button class="link" data-a="unbuild">← Назад</button><h2 style="margin:0">${esc(it.name)}</h2><p class="note">${money(it.v[0].p)}${it.info?", "+esc(it.info):""}</p>`;
+  if(s.blocked) return `<div class="build">${h}<p class="why">${esc(reason(s))}</p></div>`;
+  if(it.combo){
+    it.combo.forEach((sl,i)=>{
+      const d=M.byId.get(b.picks[i]), open=b.open===i;
+      let inner="";
+      if(open){
+        let last="";
+        const many=new Set(sl.ids.map(id=>M.byId.get(id).sub)).size>1;
+        inner=sl.ids.map(id=>{const x=M.byId.get(id), st=S.st(id), head=many&&x.sub!==last?`<h3>${esc(x.sub)}</h3>`:""; last=x.sub;
+          return head+`<button class="dish${st.blocked?" off":""}" data-a="bpick" data-v="${i}:${esc(id)}" aria-pressed="${b.picks[i]===id}" ${st.blocked?"disabled":""}><span>${esc(x.short)}${st.blocked?' <span class="badge">СТОП</span>':""}<small>${esc(x.info||"")}</small></span></button>`;}).join("");
+      }else if(d){
+        inner=(S.st(d.id).blocked?`<span class="why">${esc(reason(S.st(d.id)))}. Выберите другое блюдо.</span>`:"")+choiceChips(d,i,b.ch[i]||[],S);
+      }
+      h+=`<section class="slot${d?" done":""}"><button class="slothead" data-a="bslot" data-v="${i}" aria-expanded="${open}"><span><small>${i+1}. ${esc(sl.t)}</small>${d?esc(d.short):"Выберите блюдо"}</span><span aria-hidden="true">${open?"▲":"▼"}</span></button>${inner?`<div class="pad">${inner}</div>`:""}</section>`;
+    });
+    const tea=M.byId.get(it.drink), teaOff=S.st(tea.id).blocked;
+    h+=`<section class="slot${b.drink!==null?" done":""}"><div class="slothead"><span><small>Напиток: чай с лимоном в подарок</small>${b.drink===null?"Выберите вкус или «без напитка»":b.drink<0?"Без напитка":"Чай: "+esc(tea.ch[0].o[b.drink][0])}</span></div><div class="pad">
+    <div class="chips flow" role="group" aria-label="Напиток">${tea.ch[0].o.map(([label],k)=>`<button data-a="drink" data-v="${k}" aria-pressed="${b.drink===k}" ${teaOff?"disabled":""}>${esc(label)}</button>`).join("")}<button data-a="drink" data-v="-1" aria-pressed="${b.drink===-1}">Без напитка</button></div>${teaOff?'<span class="why">Чай на стопе</span>':""}</div></section>`;
+  }else{
+    h+=choiceChips(it,0,b.ch[0]||[],S);
+    h+=`<div><b>Выбрано ${b.flav.length} из ${it.multi.n}</b><div class="note">${b.flav.length?esc(b.flav.map(d=>M.byId.get(d).short+" ×3").join(", ")):"Каждый вкус это 3 шота"}</div></div>`;
+    const groups=[...new Set(it.multi.ids.map(id=>M.byId.get(id).sub))];
+    h+=groups.map(g=>`<div><div class="note">${esc(g)}</div><div class="chips flow" role="group" aria-label="${esc(g)}">${it.multi.ids.filter(id=>M.byId.get(id).sub===g).map(id=>{const on=b.flav.includes(id), off=S.st(id).blocked;return `<button data-a="flav" data-v="${esc(id)}" aria-pressed="${on}" ${off&&!on?"disabled":""}>${on?"✓ ":""}${esc(M.byId.get(id).short)}${off?" (стоп)":""}</button>`;}).join("")}</div></div>`).join("");
+  }
+  const withTea=it.combo&&b.drink>=0&&b.drink!==null;
+  return `<div class="build">${h}${addButtons("addbuild",buildMissing(it,S),withTea?["⚡ Чай сразу","🕒 Чай позже"]:null)}</div>`;
+}
+/* Прокручивает список к части комбо, с которой сейчас работают */
+function showSlot(i){
+  redrawDishes();
+  const box=$("dishes"), el=box.querySelectorAll(".slot")[i];
+  if(el) box.scrollTop+=el.getBoundingClientRect().top-box.getBoundingClientRect().top-8;
+}
+/* Следующая незаполненная часть открывается сама */
+function nextSlot(i){
+  const b=over.build, M=menu(), it=M.byId.get(b.id), S=stops(), d=M.byId.get(b.picks[i]);
+  const pending=(d.ch||[]).some((g,gi)=>!choiceOk(g,(b.ch[i]||[])[gi],S));
+  if(pending){b.open=null;showSlot(i);return;}
+  const n=it.combo.findIndex((sl,k)=>!b.picks[k]);
+  b.open=n<0?null:n; showSlot(n<0?it.combo.length:n);
 }
 function redrawDishes(){
   const box=$("dishes"); if(!box) return;
   const s=box.scrollTop; box.innerHTML=pickBody(); box.scrollTop=s;
   $("done").textContent="Готово, в заказе "+money(totalOf(curTable()));
 }
-function addDish(it,vi,ch){
-  const o=over, g=whole(o.guest,99);
-  if(!g){toast("Впишите номер гостя от 1 до 99");$("guest").focus();return false;}
-  const S=stops(), v=it.v[vi];
-  const picks=(it.ch||[]).map((gr,i)=>gr.o[ch[i]]);
-  if(!v||S.st(it.id).blocked||S.variantOff(v).length||picks.some(p=>!p||(p[1]&&S.st(p[1]).blocked))){toast("Эту позицию сейчас нельзя добавить: стоп-лист");return false;}
-  const name=it.name+(v.l?", "+v.l:"")+(picks.length?" ("+picks.map(p=>p[0]).join(", ")+")":"");
-  const deps=picks.map(p=>p[1]).filter(Boolean), course=o.course;
-  let more=false;
+function guestOk(){
+  const g=whole(over.guest,99);
+  if(!g){toast("Впишите номер гостя от 1 до 99");$("guest").focus();}
+  return g;
+}
+/* Записывает строку в заказ; одинаковые позиции складываются */
+function pushLine(line,g){
+  const course=over.course; let more=false;
   editTable(t=>{
-    const i=t.items.find(x=>x.key===it.id&&x.name===name&&x.course===course&&x.guest===g&&x.price===v.p);
-    if(i)i.qty++;else t.items.push({id:uidGen(),key:it.id,vi,deps,name,price:v.p,qty:1,course,guest:g});
+    const i=t.items.find(x=>x.key===line.key&&sameLine(x,line)&&x.course===course&&x.guest===g);
+    if(i)i.qty++;else t.items.push(Object.assign({id:uidGen(),qty:1,course,guest:g},line));
     if(g>num(t.guests)){t.guests=g;more=true;}
     t.status="work";
   });
-  toast(`Добавлено гостю ${g}: ${name}${more?`. Гостей за столом теперь ${g}`:""}`);
+  toast(`Добавлено гостю ${g}: ${line.name}${line.serve?(line.serve==="now"?" (сразу)":" (позже)"):""}${more?`. Гостей за столом теперь ${g}`:""}`);
+}
+const STOPPED="Эту позицию сейчас нельзя добавить: стоп-лист";
+function addDish(it,vi,ch,serve){
+  const g=guestOk(); if(!g) return false;
+  const S=stops(), v=it.v[vi];
+  const picks=(it.ch||[]).map((gr,i)=>gr.o[ch[i]]);
+  if(!v||S.st(it.id).blocked||S.variantOff(v).length||picks.some(p=>!p||(p[1]&&S.st(p[1]).blocked))){toast(STOPPED);return false;}
+  if(it.serve&&serve!=="now"&&serve!=="later") return false;
+  const name=it.name+(v.l?", "+v.l:"")+(picks.length?" ("+picks.map(p=>p[0]).join(", ")+")":"");
+  const line={key:it.id,vi,deps:picks.map(p=>p[1]).filter(Boolean),name,price:v.p};
+  if(it.serve) line.serve=serve;
+  pushLine(line,g);
+  return true;
+}
+function addBuild(it,serve){
+  const g=guestOk(); if(!g) return false;
+  const S=stops(), M=menu(), b=over.build;
+  if(S.st(it.id).blocked||buildMissing(it,S)){toast(STOPPED);return false;}
+  const line={key:it.id,vi:0,name:it.name,price:it.v[0].p,deps:[],parts:[]};
+  if(it.combo){
+    it.combo.forEach((sl,i)=>{
+      const d=M.byId.get(b.picks[i]), picks=(d.ch||[]).map((gr,gi)=>gr.o[b.ch[i][gi]]);
+      line.parts.push(sl.t+": "+d.short+(picks.length?" ("+picks.map(p=>p[0]).join(", ")+")":""));
+      line.deps.push(d.id,...picks.map(p=>p[1]).filter(Boolean));
+    });
+    if(b.drink>=0){
+      if(serve!=="now"&&serve!=="later") return false;
+      line.parts.push("Чай с лимоном: "+M.byId.get(it.drink).ch[0].o[b.drink][0]);
+      line.deps.push(it.drink); line.serve=serve;
+    }else line.parts.push("Без напитка");
+  }else{
+    const picks=(it.ch||[]).map((gr,gi)=>gr.o[b.ch[0][gi]]);
+    if(picks.length) line.name+=" ("+picks.map(p=>p[0]).join(", ")+")";
+    /* порядок вкусов как в меню, чтобы одинаковые метры складывались */
+    const chosen=it.multi.ids.filter(d=>b.flav.includes(d));
+    line.parts=chosen.map(d=>M.byId.get(d).short+" ×3");
+    line.deps=chosen;
+  }
+  pushLine(line,g);
   return true;
 }
 function guestBill(){
   const t=curTable(), g=whole(over.n,99);
   if(!g) return '<p class="note">Впишите номер гостя, чтобы увидеть его счёт.</p>';
   const l=itemsOf(t).filter(i=>num(i.guest)===g);
-  return (l.length?`<div class="lines">${l.map(i=>`<div class="row"><div>${esc(i.name)} × ${num(i.qty)}</div><b>${money(num(i.price)*num(i.qty))}</b></div>`).join("")}</div><div class="row"><h2>Счёт гостя ${g}</h2><span class="sum">${money(sumOf(l))}</span></div>`:`<p class="note">У гостя ${g} пока ничего нет.</p>`)
+  return (l.length?`<div class="lines">${l.map(i=>`<div class="row"><div>${esc(i.name)} × ${num(i.qty)}${partsOf(i)}</div><b>${money(num(i.price)*num(i.qty))}</b></div>`).join("")}</div><div class="row"><h2>Счёт гостя ${g}</h2><span class="sum">${money(sumOf(l))}</span></div>`:`<p class="note">У гостя ${g} пока ничего нет.</p>`)
     +`<button class="btn line" data-a="pickg" data-v="${g}">+ Добавить блюда гостю ${g}</button><button class="btn" data-a="settleg" data-v="${g}" ${l.length?"":"disabled"}>Рассчитать гостя ${g} отдельно</button>`;
 }
 
@@ -975,7 +1286,7 @@ function drawOver(){
   if(o.type==="new") $("tnum").focus();
   if(o.type==="guest"&&!o.n) $("gnum").focus();
 }
-let tt; function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500);}
+let tt; function toast(m){const e=$("toast");e.classList.toggle("top",!!over&&over.type==="pick");e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500);}
 
 /* ---------- Действия ---------- */
 function editTable(fn){
@@ -984,7 +1295,7 @@ function editTable(fn){
 }
 function openPick(guest){
   const t=curTable(); if(!t) return;
-  show({type:"pick",cat:"",q:"",course:1,guest:String(guest||1),sel:null,v:null,ch:[]});
+  show({type:"pick",cat:"",sub:"",build:null,q:"",course:1,guest:String(guest||1),sel:null,v:null,ch:[]});
 }
 function settle(guest){
   const t=curTable(); if(!t) return;
@@ -1047,7 +1358,7 @@ const actions={
     editTable(t=>{
       const i=t.items.find(x=>x.id===o.line); if(!i||(g===num(i.guest)&&course===num(i.course))) return;
       const k=Math.min(n,num(i.qty));
-      const same=t.items.find(x=>x!==i&&x.name===i.name&&x.price===i.price&&num(x.guest)===g&&num(x.course)===course);
+      const same=t.items.find(x=>x!==i&&sameLine(x,i)&&num(x.guest)===g&&num(x.course)===course);
       if(same) same.qty=num(same.qty)+k;
       else t.items.push(Object.assign(clone(i),{id:uidGen(),guest:g,course,qty:k}));
       i.qty=num(i.qty)-k; t.items=t.items.filter(x=>x.qty>0);
@@ -1058,17 +1369,45 @@ const actions={
   pick:()=>openPick(1),
   pickg:v=>openPick(+v),
   guest:()=>show({type:"guest",n:""}),
-  cat:v=>{over.cat=v;over.q="";over.sel=null;$("dq").value="";$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;},
+  cat:v=>{Object.assign(over,{cat:v,sub:"",build:null,q:"",sel:null});$("dq").value="";$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;},
+  sub:v=>{over.sub=v;over.sel=null;$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;},
+  unbuild:()=>{over.build=null;$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;},
+  bslot:v=>{const b=over.build;b.open=b.open===+v?null:+v;showSlot(+v);},
+  bpick:v=>{
+    const [i,id]=v.split(":"), b=over.build, d=menu().byId.get(id); if(!d) return;
+    if(b.picks[+i]!==id){b.picks[+i]=id;b.ch[+i]=startChoices(d,stops());}
+    nextSlot(+i);
+  },
+  bch:v=>{
+    const [i,g,k]=v.split(":").map(Number), b=over.build; (b.ch[i]=b.ch[i]||[])[g]=k;
+    if(menu().byId.get(b.id).combo) nextSlot(i); else redrawDishes();
+  },
+  drink:v=>{over.build.drink=+v;redrawDishes();const box=$("dishes");box.scrollTop=box.scrollHeight;},
+  flav:v=>{
+    const b=over.build, it=menu().byId.get(b.id), k=b.flav.indexOf(v);
+    if(k>=0) b.flav.splice(k,1);
+    else if(b.flav.length<it.multi.n) b.flav.push(v);
+    else toast(`Уже выбрано ${it.multi.n} вкусов. Чтобы заменить, сначала снимите один.`);
+    redrawDishes();
+  },
+  addbuild:v=>{
+    const it=menu().byId.get(over.build.id);
+    if(it&&addBuild(it,v)){over.build=null;redrawDishes();$("dishes").scrollTop=0;}else redrawDishes();
+  },
   jump:v=>{const h=$("dishes").querySelectorAll("h3")[+v];if(h)$("dishes").scrollTop=h.offsetTop-8;},
   dish:v=>{
     const it=menu().byId.get(v); if(!it) return;
+    if(builder(it)){
+      Object.assign(over,{cat:it.cat,sub:"",q:"",sel:null,build:{id:v,open:it.combo?0:null,picks:[],ch:it.combo?[]:[startChoices(it,stops())],drink:null,flav:[]}});
+      $("dq").value="";$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;return;
+    }
     if(simple(it)){over.sel=null;addDish(it,0,[]);redrawDishes();return;}
     if(over.sel===v){over.sel=null;redrawDishes();return;}
     const S=stops(), free=it.v.map((x,k)=>k).filter(k=>!S.variantOff(it.v[k]).length);
     over.sel=v;
     /* Обычную порцию подставляем сами, объём и выбор отмечает официант */
     over.v=free.length===1?free[0]:(it.v[0].l===""&&free.includes(0)?0:null);
-    over.ch=(it.ch||[]).map(g=>{const ok=g.o.map((o,k)=>k).filter(k=>!(g.o[k][1]&&S.st(g.o[k][1]).blocked));return ok.length===1?ok[0]:null;});
+    over.ch=startChoices(it,S);
     redrawDishes();
     /* Кнопка «Добавить» не должна прятаться под нижним краем списка */
     const box=$("dishes"), o=box.querySelector(".opts");
@@ -1076,7 +1415,14 @@ const actions={
   },
   var:v=>{over.v=+v;redrawDishes();},
   ch:v=>{const [g,k]=v.split(":").map(Number);over.ch[g]=k;redrawDishes();},
-  addsel:()=>{const it=menu().byId.get(over.sel);if(it&&addDish(it,over.v,over.ch)){over.sel=null;}redrawDishes();},
+  addsel:v=>{const it=menu().byId.get(over.sel);if(it&&addDish(it,over.v,over.ch,v)){over.sel=null;}redrawDishes();},
+  serve:(v,el)=>editTable(t=>{
+    const i=t.items.find(x=>x.id===el.dataset.id); if(!i||!hasServe(i)) return;
+    i.serve=i.serve==="now"?"later":"now";
+    const same=t.items.find(x=>x!==i&&x.key===i.key&&sameLine(x,i)&&x.guest===i.guest&&x.course===i.course);
+    if(same){same.qty=num(same.qty)+num(i.qty);t.items=t.items.filter(x=>x!==i);}
+    t.status="work";
+  }),
   pre:()=>editTable(t=>t.status=t.status==="pre"?"work":"pre"),
   settle:()=>settle(0),
   settleg:v=>settle(+v),
@@ -1118,8 +1464,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="dq"){over.q=t.value;over.sel=null;$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;}
-  if(t.id==="guest"){over.guest=t.value;const b=$("dishes").querySelector('[data-a="addsel"]:not([disabled])');if(b)b.textContent="Добавить гостю "+(whole(t.value,99)||"?");}
+  if(t.id==="dq"){over.q=t.value;over.sel=null;over.build=null;$("dishes").innerHTML=pickBody();$("dishes").scrollTop=0;}
+  if(t.id==="guest"){over.guest=t.value;$("dishes").querySelectorAll(".gnum").forEach(e=>e.textContent=whole(t.value,99)||"?");}
   if(t.id==="gnum"){over.n=t.value;$("gbill").innerHTML=guestBill();}
   if(t.id==="mq"){ui.q=t.value;$("mlist").innerHTML=menuRows();$("main").querySelectorAll('[data-a="mcat"]').forEach(b=>b.setAttribute("aria-pressed",!ui.q&&b.dataset.v===ui.mcat));}
   if(t.id==="sq"){ui.sq=t.value;$("sbody").innerHTML=stopBody();$("main").querySelectorAll('[data-a="scat"]').forEach(b=>b.setAttribute("aria-pressed",!ui.sq&&b.dataset.v===ui.scat));}
